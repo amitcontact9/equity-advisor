@@ -1,0 +1,13 @@
+# Local data stays on your PC and never goes to GitHub
+output/
+cache/
+raw_capture/
+watch/
+dist/
+helpers/
+launch-log.txt
+launch.bat.new
+.deps-ok
+__pycache__/
+.pytest_cache/
+*.pyc

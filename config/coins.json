@@ -1,0 +1,13 @@
+{
+ "_note": "Universe for the crypto tab. role decides which adoption metric applies (see docs/RUBRIC.md). Stablecoins are deliberately not scored.",
+ "coins": [
+  {"symbol": "BTC",  "name": "Bitcoin",   "paprika_id": "btc-bitcoin",      "binance": "BTCUSDT",  "llama_chain": "bitcoin",     "coingecko_id": "bitcoin",     "role": "store_of_value",  "role_label": "Store of value / digital gold"},
+  {"symbol": "ETH",  "name": "Ethereum",  "paprika_id": "eth-ethereum",     "binance": "ETHUSDT",  "llama_chain": "ethereum",    "coingecko_id": "ethereum",    "role": "platform",        "role_label": "Smart-contract platform"},
+  {"symbol": "SOL",  "name": "Solana",    "paprika_id": "sol-solana",       "binance": "SOLUSDT",  "llama_chain": "solana",      "coingecko_id": "solana",      "role": "platform",        "role_label": "Smart-contract platform"},
+  {"symbol": "BNB",  "name": "BNB",       "paprika_id": "bnb-binance-coin", "binance": "BNBUSDT",  "llama_chain": "binancecoin", "coingecko_id": "binancecoin", "role": "platform",        "role_label": "Exchange token + smart-contract platform (BNB Chain)"},
+  {"symbol": "XRP",  "name": "XRP",       "paprika_id": "xrp-xrp",          "binance": "XRPUSDT",  "llama_chain": "ripple",      "coingecko_id": "ripple",      "role": "payments",        "role_label": "Payments / settlement network"},
+  {"symbol": "ADA",  "name": "Cardano",   "paprika_id": "ada-cardano",      "binance": "ADAUSDT",  "llama_chain": "cardano",     "coingecko_id": "cardano",     "role": "platform",        "role_label": "Smart-contract platform"},
+  {"symbol": "DOGE", "name": "Dogecoin",  "paprika_id": "doge-dogecoin",    "binance": "DOGEUSDT", "llama_chain": "dogecoin",    "coingecko_id": "dogecoin",    "role": "meme",            "role_label": "Meme / payments coin"},
+  {"symbol": "LINK", "name": "Chainlink", "paprika_id": "link-chainlink",   "binance": "LINKUSDT", "llama_chain": null,          "coingecko_id": "chainlink",   "role": "middleware",      "role_label": "Oracle / middleware token (runs on other chains)"}
+ ]
+}

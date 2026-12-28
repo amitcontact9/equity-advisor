@@ -1,0 +1,157 @@
+"""Command line entry point.
+
+  py cli.py run                        # one command: fresh data, then open the app in your browser
+  py cli.py run --no-build             # open the app on the data you already have
+  py cli.py build                      # every stock in config/universe.json (hybrid source, see below)
+  py cli.py build --symbols TCS BEL    # just these
+  py cli.py build --source yahoo       # Yahoo for everything
+  py cli.py build --source capture     # only the verbatim Screener captures in raw_capture/
+  py cli.py rescore TCS BEL --out watch\\today.json   # re-score a watchlist into its own file
+  py cli.py diff watch\\yesterday.json watch\\today.json  # list verdict and signal changes only
+  py cli.py compare HDFCBANK           # Yahoo vs Screener capture, sub-metric by sub-metric
+  py cli.py check-symbols              # flag symbols (stocks and peers) Yahoo no longer knows
+  py cli.py ppt TCS                    # TCS.pptx and TCS.ppsx (opens as a slide show) in output\\decks
+  py cli.py commodities                # momentum cards for gold, silver, crude, gas, copper
+  (build and run also refresh the Crypto tab: live free data, falling back to the shipped captures)
+
+Sources: "hybrid" (default) takes fundamentals from the shipped Screener capture where one
+exists and Yahoo prices on top, so a stock scores the same whichever feed it came from;
+other stocks use Yahoo throughout.
+"""
+import argparse
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from equity_advisor.snapshot import build_snapshot, write_snapshot, load_universe  # noqa: E402
+from equity_advisor.data.factory import make_adapter, SOURCES  # noqa: E402
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--source", choices=SOURCES, default="hybrid")
+    b.add_argument("--symbols", nargs="*")
+    b.add_argument("--out", default=os.path.join(HERE, "output"))
+    rs = sub.add_parser("rescore")
+    rs.add_argument("symbols", nargs="+")
+    rs.add_argument("--source", choices=SOURCES, default="hybrid")
+    rs.add_argument("--out", required=True, help="JSON file to write")
+    df = sub.add_parser("diff")
+    df.add_argument("old")
+    df.add_argument("new")
+    cp = sub.add_parser("compare")
+    cp.add_argument("symbol")
+    sub.add_parser("check-symbols")
+    pp = sub.add_parser("ppt")
+    pp.add_argument("symbols", nargs="+")
+    pp.add_argument("--snapshot", default=os.path.join(HERE, "output", "snapshot.json"))
+    sub.add_parser("commodities")
+    r = sub.add_parser("run")
+    r.add_argument("--no-build", action="store_true")
+    r.add_argument("--port", type=int, default=8000)
+    a = ap.parse_args()
+
+    if a.cmd == "run":
+        return run(a)
+    if a.cmd == "build":
+        snap = build_snapshot(make_adapter(a.source), a.symbols)
+        print("written:", write_snapshot(snap, a.out))
+        if not a.symbols:
+            refresh_crypto(live=a.source != "capture")
+    elif a.cmd == "rescore":
+        snap = build_snapshot(make_adapter(a.source), [s.upper() for s in a.symbols])
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+        with open(a.out, "w", encoding="utf-8") as fh:
+            json.dump(snap, fh, ensure_ascii=False, indent=1)
+        print("written:", a.out)
+    elif a.cmd == "diff":
+        from equity_advisor.watch import diff_files
+        changes = diff_files(a.old, a.new)
+        print(json.dumps(changes, indent=1, ensure_ascii=False) if changes else "No verdict or signal changes.")
+    elif a.cmd == "compare":
+        from equity_advisor.watch import compare_sources
+        print(compare_sources(a.symbol.upper()))
+    elif a.cmd == "check-symbols":
+        check_symbols()
+    elif a.cmd == "ppt":
+        from equity_advisor.deck import make_deck
+        with open(a.snapshot, encoding="utf-8") as fh:
+            snap = json.load(fh)
+        by = {c["symbol"]: c for c in snap["companies"]}
+        for s in a.symbols:
+            s = s.upper()
+            if s not in by:
+                print(f"{s}: not in the snapshot, run a build first")
+                continue
+            print(*make_deck(by[s], os.path.join(HERE, "output", "decks"), snap.get("disclaimer", "")))
+    elif a.cmd == "commodities":
+        from equity_advisor.data.commodities import score_commodities
+        print(json.dumps(score_commodities(), indent=1, default=str))
+
+
+def refresh_crypto(live: bool = True):
+    """Crypto tab: live free data (CoinPaprika, Binance, DeFiLlama, alternative.me), or the shipped captures."""
+    try:
+        from crypto_advisor.snapshot import build as crypto_build
+        snap = None
+        if live:
+            try:
+                snap = crypto_build("live")
+            except Exception as e:
+                print(f"Crypto live data unavailable ({type(e).__name__}); using the shipped captures.")
+        if not snap or not snap.get("coins"):
+            snap = crypto_build("capture")
+        print(f"crypto: {len(snap['coins'])} coins, {snap['mode']} data as of {snap['as_of']}")
+    except Exception as e:  # the stock app must still open
+        print(f"Crypto snapshot not rebuilt ({type(e).__name__}: {e}); the last one stays.")
+
+
+def check_symbols():
+    """Ask Yahoo for each stock and peer symbol and list the ones it no longer serves."""
+    import yfinance as yf
+    uni = load_universe()["stocks"]
+    syms = sorted({s["symbol"] for s in uni} | {p for s in uni for p in s.get("peers", [])})
+    dead = []
+    for s in syms:
+        try:
+            h = yf.Ticker(s + ".NS").history(period="5d")
+            ok = h is not None and not h.empty
+        except Exception:
+            ok = False
+        print(f"{s:<12} {'ok' if ok else 'NOT FOUND on Yahoo'}")
+        if not ok:
+            dead.append(s)
+    print("\nAll symbols found." if not dead else f"\nNot found: {', '.join(dead)}. Update config/universe.json.")
+
+
+def run(a):
+    """Refresh the data (keeping the shipped snapshot if nothing comes back), then serve the app."""
+    out = os.path.join(HERE, "output")
+    if not a.no_build:
+        print("Fetching fresh stock data (a few minutes the first time)...")
+        try:
+            snap = build_snapshot(make_adapter("hybrid"))
+            if snap["companies"]:
+                print("written:", write_snapshot(snap, out))
+            else:
+                print("No usable stocks came back, so the app opens on the data already in output\\snapshot.json")
+        except Exception as e:  # never leave the user with no app
+            print(f"Data refresh failed ({type(e).__name__}: {e}). Opening the app on the existing snapshot.")
+        refresh_crypto(live=True)
+    import threading
+    import webbrowser
+    import uvicorn
+    from app.server import app
+    url = f"http://127.0.0.1:{a.port}"
+    threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+    print(f"App running at {url}  (keep this window open; press Ctrl+C to stop)")
+    uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning")
+
+
+if __name__ == "__main__":
+    main()

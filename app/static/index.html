@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal equity advisor</title>
+<meta name="claude:search" content="A personal research app for Indian stocks that scores each company out of 100 on financial health, growth, valuation, moat and momentum. Each company opens as an executive story card with a verdict, a plain-English reason to consider it, a five-pillar radar, ratio cards that explain each number in everyday words, five-year charts, a bear, base and bull value range and a peer table, with every formula in a deep-dive section. It resembles Simply Wall St or Tickertape.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f6f9,#0c1118);--card:light-dark(#ffffff,#141b25);--ink:light-dark(#0f1b2d,#e6ebf2);--mute:light-dark(#5a6678,#93a0b3);
+  --line:light-dark(#e2e7ee,#232d3b);--soft:light-dark(#eef2f7,#1a2330);--navy:light-dark(#1b365d,#8fb3e8);--navy-ink:light-dark(#ffffff,#0c1118);
+  --good:light-dark(#1f7a4d,#5cc994);--good-bg:light-dark(#e6f4ec,#14301f);--warn:light-dark(#9a6200,#e6b45a);--warn-bg:light-dark(#fbf1df,#33280f);
+  --bad:light-dark(#b42b2b,#f08080);--bad-bg:light-dark(#fbe9e9,#3a1717);--na:light-dark(#6b7484,#8c96a6);--na-bg:light-dark(#eef0f3,#1e2632)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+a{color:var(--navy)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding-top:12px;padding-bottom:12px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--navy);color:var(--navy-ink);display:grid;place-items:center;font-weight:700}
+.brand h1{margin:0;font-size:18px;line-height:1.2;font-weight:700}
+.brand p{margin:0;font-size:13px;color:var(--mute)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button,.btn,input[type=search]{font:inherit;font-size:15px;min-height:44px;border-radius:10px}
+button,.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--navy)}
+button:focus-visible,.btn:focus-within,input:focus-visible,summary:focus-visible{outline:3px solid var(--navy);outline-offset:2px}
+input[type=search]{border:1px solid var(--line);padding:8px 12px;background:var(--card);color:var(--ink);width:min(280px,100%)}
+#analyze{display:none;gap:8px}
+.hero{padding:34px 0 10px}
+.hero h2{font-size:clamp(26px,3.6vw,38px);line-height:1.15;margin:0 0 8px;font-weight:700;letter-spacing:-.01em}
+.hero p{max-width:68ch;color:var(--mute);margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 4px}
+.tabs button{border-radius:99px;padding:6px 14px}
+.tabs button[aria-pressed=true]{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+.tabs .sep{width:1px;background:var(--line);margin:0 4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px;margin:18px 0 44px}
+.card{border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--card);cursor:pointer;text-align:left;display:grid;gap:12px;width:100%;align-content:start}
+.card:hover{border-color:var(--navy);box-shadow:0 6px 20px -12px color-mix(in srgb,var(--navy) 60%,transparent)}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.name{font-weight:600;font-size:17px;line-height:1.25}
+.small{font-size:13px;color:var(--mute)}
+.why1{font-size:14px;color:var(--mute);margin:0}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:99px;font-size:13px;font-weight:600;line-height:1.5}
+.s-good{color:var(--good);background:var(--good-bg)}.s-watch{color:var(--warn);background:var(--warn-bg)}.s-weak{color:var(--bad);background:var(--bad-bg)}.s-na{color:var(--na);background:var(--na-bg)}
+.s-hold{color:var(--navy);background:var(--soft)}
+.lensbadge{color:var(--navy);background:var(--soft);border:1px solid var(--line)}
+.bars{display:grid;gap:6px}
+.bar{display:grid;grid-template-columns:7.4em 1fr 3.6em;gap:10px;align-items:center;font-size:13px}
+.bar span:last-child{text-align:right;color:var(--mute)}
+.track{height:7px;background:var(--soft);border-radius:99px;overflow:hidden}
+.fill{height:100%;border-radius:99px;background:var(--navy)}
+.fill.good{background:var(--good)}.fill.watch{background:var(--warn)}.fill.weak{background:var(--bad)}
+#detail{display:none;padding-bottom:30px}
+.back{margin:20px 0 14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:0 0 18px}
+.panel h3{font-size:19px;line-height:1.25;margin:0 0 4px;font-weight:600}
+.panel .lede{color:var(--mute);font-size:14px;margin:0 0 16px}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
+.verdict h2{font-size:clamp(24px,3.4vw,34px);line-height:1.15;margin:4px 0 8px;font-weight:700;letter-spacing:-.01em}
+.facts{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:14px;color:var(--mute)}
+.facts b{color:var(--ink);font-size:17px;font-weight:600}
+.whybox{margin-top:16px;background:var(--soft);border-radius:14px;padding:16px 18px}
+.whybox h4{margin:0 0 6px;font-size:15px}
+.whybox p{margin:0 0 6px}
+.risk{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:15px}
+.risk>b{color:var(--warn)}
+.lens{border-left:4px solid var(--navy)}
+.seg{display:grid;grid-template-columns:minmax(8em,14em) 1fr;gap:4px 16px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.seg:last-of-type{border-bottom:0}
+.seg b{font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:22px;align-items:center}
+.radar{width:100%;max-width:360px;height:auto;display:block;margin:auto}
+.radar text{font-size:12px;fill:var(--mute)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.rc{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:6px;align-content:start;position:relative;background:var(--card)}
+.rc .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rc .lbl{font-size:13px;color:var(--mute);font-weight:500}
+.rc .val{font-size:26px;font-weight:700;line-height:1.1}
+.rc .line{font-size:14px;margin:0}
+details.tip{position:relative;display:inline-block}
+details.tip summary{list-style:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;color:var(--mute);cursor:pointer}
+details.tip summary::-webkit-details-marker{display:none}
+details.tip[open] summary{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+details.tip div{position:absolute;right:0;top:32px;z-index:3;width:min(260px,70vw);background:var(--ink);color:var(--bg);font-size:13px;line-height:1.45;padding:10px 12px;border-radius:10px}
+.chart{width:100%;height:220px;display:block}
+.chart text{font-size:12px;fill:var(--mute)}
+.legend{font-size:13px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap;margin-bottom:4px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.range{position:relative;height:84px;margin:30px 34px 12px}
+.range .axis{position:absolute;left:0;right:0;top:36px;height:10px;border-radius:99px;background:var(--soft)}
+.range .zone{position:absolute;top:36px;height:10px;border-radius:99px;background:linear-gradient(90deg,var(--bad-bg),var(--soft),var(--good-bg));border:1px solid var(--line)}
+.range .tick{position:absolute;top:28px;width:2px;height:26px;background:var(--navy);transform:translateX(-1px)}
+.range .lab{position:absolute;transform:translateX(-50%);font-size:13px;white-space:nowrap;text-align:center;line-height:1.3}
+.range .now{position:absolute;top:22px;width:16px;height:16px;border-radius:50%;background:var(--ink);transform:translate(-8px,6px);border:3px solid var(--card)}
+.oc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.oc div{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px}
+.oc b{display:block;font-size:18px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-weight:600;color:var(--mute);font-size:13px}
+tr.self td{background:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+ul.tight{margin:6px 0 0;padding-left:1.2em}ul.tight li{margin:3px 0}
+.note{font-size:13px;color:var(--mute)}
+.audit>summary{cursor:pointer;font-size:19px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+.audit>summary::-webkit-details-marker{display:none}
+.audit>summary::after{content:"Show";font-size:14px;font-weight:500;color:var(--navy)}
+.audit[open]>summary::after{content:"Hide"}
+.audit h4{margin:22px 0 8px;font-size:16px}
+details.sub{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--card)}
+details.sub summary{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;cursor:pointer;font-size:14px}
+.kv{display:grid;grid-template-columns:minmax(9em,15em) 1fr;gap:4px 14px;padding:4px 12px 12px;font-size:13px}
+.kv div:nth-child(odd){color:var(--mute)}
+.pillarhead{display:flex;justify-content:space-between;font-weight:600;margin-top:16px}
+.check{font-size:13px;margin:4px 0}
+.ok{color:var(--good)}.bad{color:var(--bad)}.wn{color:var(--warn)}.na{color:var(--na)}
+.sig{font-size:14px;padding:4px 12px}
+.sig-Buy{color:var(--good);background:var(--good-bg)}.sig-Wait{color:var(--warn);background:var(--warn-bg)}.sig-Dont{color:var(--bad);background:var(--bad-bg)}
+.sigbox{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:2px 0 10px;font-size:14px}
+.fresh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:12px;font-size:13px;color:var(--mute)}
+.fresh button,.acts button,.acts a{min-height:38px;font-size:14px;padding:6px 12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts a{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;text-decoration:none;display:inline-flex;align-items:center}
+.fz{border-radius:14px;padding:12px 16px;margin:0 0 18px;display:grid;gap:4px;font-size:15px}
+.fz.red{background:var(--bad-bg);color:var(--bad)}.fz.amber{background:var(--warn-bg);color:var(--warn)}
+.fz b{font-weight:600}.fz .note{color:inherit;opacity:.85}
+.fzok{margin:0 0 18px}
+.views{display:flex;gap:6px;margin-right:6px}
+.views button[aria-pressed=true]{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+#portfolio{display:none;padding:26px 0 40px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+.prow{display:grid;grid-template-columns:auto 1fr 9em;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.prow input[type=number]{font:inherit;font-size:15px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:var(--card);color:var(--ink);width:100%}
+.prow input[type=checkbox]{width:20px;height:20px}
+.alloc{display:flex;height:26px;border-radius:99px;overflow:hidden;background:var(--soft);margin:8px 0}
+.alloc div{height:100%}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:var(--soft);border-radius:12px;padding:12px 14px}.kpi b{display:block;font-size:24px}
+#memo{display:none}
+@media print{
+  @page{size:A4;margin:14mm}
+  body.memo header.top,body.memo main>*:not(#memo),body.memo footer{display:none!important}
+  body.memo #memo{display:block!important;color:#0f1b2d;font:11pt/1.45 Inter,Arial,sans-serif}
+  body.memo{background:#fff}
+  #memo h1{font-size:20pt;margin:0}#memo h2{font-size:12pt;margin:12px 0 4px;color:#1b365d}
+  #memo table{width:100%;border-collapse:collapse;font-size:10pt}#memo td,#memo th{border-bottom:1px solid #dde3ea;padding:4px 6px;text-align:left}
+  #memo .m-top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1b365d;padding-bottom:8px}
+  #memo .m-score{font-size:30pt;font-weight:700;text-align:right}
+  #memo .m-foot{margin-top:12px;font-size:8.5pt;color:#5a6678}
+}
+footer{border-top:1px solid var(--line);padding:22px 0 30px;font-size:13px;color:var(--mute)}
+@media (max-width:640px){.verdict{grid-template-columns:1fr;justify-items:start}.oc{grid-template-columns:1fr}.seg,.kv{grid-template-columns:1fr}.panel{padding:18px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><div class="logo" aria-hidden="true">EA</div><div><h1>Personal equity advisor</h1><p id="stamp">Loading snapshot…</p></div></div>
+  <div class="tools">
+    <div class="views" role="group" aria-label="View"><button type="button" id="vCompanies" aria-pressed="true">Companies</button><button type="button" id="vPortfolio" aria-pressed="false">My Portfolio</button><a class="btn" id="toCrypto" href="crypto.html" style="text-decoration:none">Crypto</a></div>
+    <form id="analyze"><input type="search" id="sym" placeholder="Analyse any NSE symbol" aria-label="NSE symbol"><button type="submit">Analyse</button></form>
+    <label class="btn" for="file">Load snapshot<input type="file" id="file" accept=".json,application/json" hidden></label>
+    <button type="button" id="theme" aria-label="Switch light or dark mode">Theme: auto</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div id="home">
+    <div class="hero">
+      <h2 id="lead">Every verdict comes with its numbers</h2>
+      <p id="sub">Each company is scored out of 100 on financial health, growth, valuation, moat and momentum. Open one for its story card.</p>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Browse companies"></div>
+    <div class="grid" id="cards"></div>
+  </div>
+  <div id="detail"></div>
+  <div id="portfolio"></div>
+  <div id="memo"></div>
+</main>
+
+<footer><div class="wrap" id="foot">AI-powered analytical research tool for personal use. Not investment advice and not from a SEBI-registered investment adviser or research analyst.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr = (v, d = 0) => v == null ? '—' : Number(v).toLocaleString('en-IN', {maximumFractionDigits: d, minimumFractionDigits: d});
+const num = (v, d = 1) => v == null ? '—' : Number(v).toFixed(d);
+const VCLS = {'Strong Accumulate':'s-good','Accumulate':'s-good','Hold':'s-hold','Watchlist':'s-watch','Avoid':'s-weak'};
+const PILL = {good:'Healthy', watch:'Watch', weak:'Weak', na:'Data Unavailable'};
+const SHORT = {financial:'Financial', growth:'Growth', valuation:'Valuation', moat:'Moat', momentum:'Momentum'};
+const lvl = r => r == null ? 'na' : r >= 0.7 ? 'good' : r >= 0.4 ? 'watch' : 'weak';
+const sub = (b, key) => { for (const p of b.score.pillars) for (const s of p.subs) if (s.key === key) return s; return null; };
+let SNAP = null, filter = 'All', view = 'companies';
+const SERVED = () => $('analyze').style.display === 'flex';
+const sigCls = a => a === 'Buy' ? 'sig-Buy' : a === 'Wait' ? 'sig-Wait' : 'sig-Dont';
+const ist = iso => { const d = new Date(iso); if (!iso || isNaN(d)) return iso || 'unknown';
+  return d.toLocaleString('en-IN', {timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false}) + ' IST'; };
+const srcName = b => /screener/i.test(b.updated_source || '') ? 'Screener.in snapshot' : /yahoo/i.test(b.updated_source || '') ? 'Yahoo Finance (delayed)' : (b.updated_source || 'source');
+
+// ---------- theme
+const THEMES = ['auto', 'light', 'dark'];
+let theme = 'auto';
+try { theme = localStorage.getItem('ea-theme') || 'auto'; } catch (_) {}
+function applyTheme() {
+  if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+  $('theme').textContent = 'Theme: ' + theme;
+}
+$('theme').addEventListener('click', () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; try { localStorage.setItem('ea-theme', theme); } catch (_) {} applyTheme(); });
+applyTheme();
+
+// ---------- small visuals
+function gauge(score, size = 96) {
+  const big = size > 120, sw = big ? 12 : 8, r = size / 2 - sw, c = 2 * Math.PI * r, f = Math.max(0, Math.min(100, score)) / 100;
+  const col = score >= 65 ? 'var(--good)' : score >= 50 ? 'var(--navy)' : score >= 35 ? 'var(--warn)' : 'var(--bad)';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Score ${num(score,0)} out of 100">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--soft)" stroke-width="${sw}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"
+      stroke-dasharray="${c*f} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/>
+    <text x="50%" y="${big ? '46%' : '50%'}" text-anchor="middle" dominant-baseline="central" font-size="${size/3.3}" font-weight="700" fill="var(--ink)" font-family="Inter,system-ui,sans-serif">${num(score,0)}</text>
+    ${big ? `<text x="50%" y="67%" text-anchor="middle" font-size="13" fill="var(--mute)" font-family="Inter,system-ui,sans-serif">out of 100</text>` : ''}</svg>`;
+}
+function pillarBars(score) {
+  return '<div class="bars">' + score.pillars.map(p => {
+    const r = p.score == null ? null : p.score / p.max;
+    return `<div class="bar"><span>${esc(SHORT[p.key] || p.label)}</span><div class="track"><div class="fill ${lvl(r)}" style="width:${(r || 0) * 100}%"></div></div><span>${p.score == null ? 'n/a' : num(p.score, 0)}/${p.max}</span></div>`;
+  }).join('') + '</div>';
+}
+function radar(score) {
+  const S = 340, cx = S / 2, cy = S / 2 + 6, R = 112, ps = score.pillars, n = ps.length;
+  const pt = (i, f) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * f, cy + Math.sin(a) * R * f]; };
+  let g = '';
+  [0.25, 0.5, 0.75, 1].forEach(f => g += `<polygon points="${ps.map((_, i) => pt(i, f).join(',')).join(' ')}" fill="none" stroke="var(--line)"/>`);
+  ps.forEach((p, i) => { const [x, y] = pt(i, 1); g += `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`; });
+  const poly = ps.map((p, i) => pt(i, p.score == null ? 0 : p.score / p.max).join(',')).join(' ');
+  g += `<polygon points="${poly}" fill="color-mix(in srgb,var(--navy) 22%,transparent)" stroke="var(--navy)" stroke-width="2"/>`;
+  ps.forEach((p, i) => {
+    const [x, y] = pt(i, p.score == null ? 0 : p.score / p.max); g += `<circle cx="${x}" cy="${y}" r="4" fill="var(--navy)"/>`;
+    const [lx, ly] = pt(i, 1.2), anchor = Math.abs(lx - cx) < 10 ? 'middle' : lx > cx ? 'start' : 'end';
+    g += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="central"><tspan font-weight="600" fill="var(--ink)">${esc(SHORT[p.key])}</tspan> ${p.score == null ? 'n/a' : num(p.score, 0)}/${p.max}</text>`;
+  });
+  return `<svg class="radar" viewBox="-40 0 ${S + 80} ${S + 10}" role="img" aria-label="Five-pillar radar: ${ps.map(p => `${SHORT[p.key]} ${p.score == null ? 'n/a' : num(p.score,0)} of ${p.max}`).join(', ')}">${g}</svg>`;
+}
+
+const tierTab = b => b.tier === 'Rising Star' ? 'Rising Stars' : b.tier === 'Blue-chip' ? 'Blue-chip' : b.tier === 'Mid-cap' ? 'Mid-cap' : null;
+const PILLS = ['All', 'Large-cap', 'Mid-cap', 'Small-cap', 'Rising Stars'];
+let sector = '';
+const inPill = (b, t) => t === 'All' || (t === 'Rising Stars' ? b.tier === 'Rising Star' : b.size_band === t);
+
+function renderHome() {
+  const cs = SNAP.companies;
+  const sectors = [...new Set(cs.map(b => b.sector))].sort();
+  const btn = t => `<button type="button" data-t="${esc(t)}" aria-pressed="${t === filter}">${esc(t)}</button>`;
+  $('tabs').innerHTML = PILLS.map(btn).join('') + `<select id="sectorSel" aria-label="Filter by sector" style="font:inherit;font-size:15px;min-height:44px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px">
+      <option value="">All Sectors ▾</option>${sectors.map(x => `<option value="${esc(x)}" ${x === sector ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+  $('sectorSel').addEventListener('change', e => { sector = e.target.value; renderHome(); });
+  const list = cs.filter(b => inPill(b, filter) && (!sector || b.sector === sector));
+  const top = list[0], where = [filter === 'All' ? '' : filter, sector].filter(Boolean).join(' · ');
+  $('lead').textContent = top ? `${top.name} leads ${where ? where + ' ' : ''}at ${num(top.score.total, 0)}/100` : 'No companies in this view';
+  $('cards').innerHTML = list.map(b => `<button class="card" type="button" data-s="${esc(b.symbol)}">
+      <div class="row"><div><div class="name">${esc(b.name)}</div><div class="small">${esc(b.symbol)} · ${esc(b.sector)} · ${esc(tierTab(b) || b.size_band)}</div></div>${gauge(b.score.total, 64)}</div>
+      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px"><span class="badge ${VCLS[b.score.verdict] || 's-na'}">${esc(b.score.verdict)}</span>${b.signal ? `<span class="badge ${sigCls(b.signal.action)}">${esc(b.signal.action)}</span>` : ''}${b.forensic && b.forensic.flags.length ? `<span class="badge s-watch">Red flag</span>` : ''}${b.lens ? `<span class="badge lensbadge">${esc(b.lens.badge)}</span>` : ''}<span class="small" style="margin-left:auto">₹${inr(b.price.price)}</span></div>
+      <div class="small">Last updated: ${esc(ist(b.updated_at))}</div>
+      ${b.why_consider ? `<p class="why1">${esc(b.why_consider.sentences[0])}</p>` : ''}
+      ${pillarBars(b.score)}</button>`).join('');
+}
+
+// ---------- charts
+function barChart(el, labels, series, fmt = v => inr(v)) {
+  const w = el.clientWidth || 340, h = 220, pl = 58, pb = 26, pt = 10;
+  const vals = series.flatMap(s => s.data.filter(v => v != null));
+  const max = Math.max(0, ...vals), min = Math.min(0, ...vals), span = (max - min) || 1;
+  const y = v => pt + (max - v) / span * (h - pt - pb), gw = (w - pl) / labels.length, bw = Math.max(4, gw * 0.62 / series.length);
+  let g = `<line x1="${pl}" x2="${w}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+  [max, (max + min) / 2].forEach(t => g += `<line x1="${pl}" x2="${w}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${pl - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`);
+  labels.forEach((l, i) => {
+    g += `<text x="${pl + gw * i + gw / 2}" y="${h - 6}" text-anchor="middle">${esc(String(l).replace('Mar ', 'FY').replace('20', ''))}</text>`;
+    series.forEach((s, j) => { const v = s.data[i]; if (v == null) return;
+      const x = pl + gw * i + (gw - bw * series.length) / 2 + bw * j;
+      g += `<rect x="${x}" y="${Math.min(y(v), y(0))}" width="${bw - 3}" height="${Math.max(1, Math.abs(y(v) - y(0)))}" fill="${s.color}" rx="3"><title>${esc(s.name)} ${esc(l)}: ${fmt(v)}</title></rect>`; });
+  });
+  el.innerHTML = g; el.setAttribute('viewBox', `0 0 ${w} ${h}`);
+}
+function lineChart(el, xs, series, fmt = v => num(v, 1)) {
+  const w = el.clientWidth || 340, h = 220, pl = 58, pb = 26, pt = 10;
+  const vals = series.flatMap(s => s.data.filter(v => v != null));
+  if (!vals.length) { el.innerHTML = `<text x="10" y="30">Data Unavailable</text>`; return; }
+  const max = Math.max(...vals), min = Math.min(...vals), span = (max - min) || 1;
+  const x = i => pl + i / Math.max(1, xs.length - 1) * (w - pl - 8), y = v => pt + (max - v) / span * (h - pt - pb);
+  let g = '';
+  [max, (max + min) / 2, min].forEach(t => g += `<line x1="${pl}" x2="${w}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${pl - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(t)}</text>`);
+  const many = xs.length > 12, ticks = many ? [0, Math.floor(xs.length / 2), xs.length - 1] : xs.map((_, i) => i);
+  ticks.forEach(i => g += `<text x="${x(i)}" y="${h - 6}" text-anchor="${many ? (i === 0 ? 'start' : i === xs.length - 1 ? 'end' : 'middle') : 'middle'}">${esc(String(xs[i]).replace('Mar ', 'FY').replace('20', ''))}</text>`);
+  series.forEach(s => {
+    const pts = s.data.map((v, i) => v == null ? null : `${x(i)},${y(v)}`).filter(Boolean).join(' ');
+    g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="${s.width || 2.5}" stroke-linejoin="round" stroke-dasharray="${s.dash || ''}"/>`;
+    if (!many) s.data.forEach((v, i) => { if (v != null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${s.color}"><title>${esc(xs[i])}: ${fmt(v)}</title></circle>`; });
+  });
+  el.innerHTML = g; el.setAttribute('viewBox', `0 0 ${w} ${h}`);
+}
+const sma = (a, n) => a.map((_, i) => i + 1 < n ? null : a.slice(i + 1 - n, i + 1).reduce((s, v) => s + v, 0) / n);
+
+// ---------- story-card pieces
+function ratioCard(r) {
+  const v = r.value == null ? 'n/a' : (r.unit === 'x' ? num(r.value, 2) + 'x' : num(r.value, 1) + '%');
+  return `<div class="rc"><div class="top"><span class="lbl">${esc(r.label)}</span>
+      <details class="tip"><summary aria-label="What is ${esc(r.label)}?">?</summary><div>${esc(r.tip)}</div></details></div>
+    <div class="row" style="justify-content:flex-start;gap:10px"><span class="val">${esc(v)}</span><span class="badge s-${esc(r.status)}">${PILL[r.status] || ''}</span></div>
+    <p class="line">${esc(r.line)}</p></div>`;
+}
+function lensPanel(L) {
+  if (!L) return '';
+  const segs = (L.segments || []).map(s => `<div class="seg"><b>${esc(s.name)}</b><span>${esc(s.detail)}</span></div>`).join('');
+  return `<section class="panel lens" aria-label="${esc(L.badge)}"><span class="badge lensbadge">${esc(L.badge)}</span>
+    <h3 style="margin-top:10px">Why the raw quant score looks conservative</h3>
+    <p class="lede">A multi-business group is valued as the sum of its parts, not as one company.</p>
+    ${segs ? `<div>${segs}</div>` : '<p class="na">Segment breakdown: Data Unavailable in the free feed.</p>'}
+    <ul class="tight" style="margin-top:12px">${L.why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    <p class="note">Revenue split by segment: ${esc(L.segment_note || 'Data Unavailable')}. ${L.segment_source ? 'Source: ' + esc(L.segment_source) : ''}</p></section>`;
+}
+function outlookBar(b) {
+  const v = b.valuation, pr = b.price;
+  if (v.status !== 'ok') return `<p class="na">Value range: Data Unavailable (${esc(v.note || v.status)}).</p>`;
+  const s = v.scenarios, fv = k => s[k].fair_value_per_share;
+  const vals = [fv('bear'), fv('base'), fv('bull'), pr.price];
+  const lo = Math.min(...vals) * 0.88, hi = Math.max(...vals) * 1.06, pos = x => (x - lo) / (hi - lo) * 100;
+  const lab = (k, n) => `<div class="tick" style="left:${pos(fv(k))}%"></div><div class="lab" style="left:${pos(fv(k))}%;top:58px"><b>${n}</b><br>₹${inr(fv(k))}</div>`;
+  return `<div class="range" role="img" aria-label="Bear ₹${inr(fv('bear'))}, base ₹${inr(fv('base'))}, bull ₹${inr(fv('bull'))}, price ₹${inr(pr.price)}">
+      <div class="axis"></div><div class="zone" style="left:${pos(fv('bear'))}%;width:${Math.max(1, pos(fv('bull')) - pos(fv('bear')))}%"></div>
+      ${lab('bear', 'Bear')}${lab('base', 'Base')}${lab('bull', 'Bull')}
+      <div class="now" style="left:${pos(pr.price)}%"></div><div class="lab" style="left:${pos(pr.price)}%;top:0"><b>Price ₹${inr(pr.price)}</b></div></div>
+    <div class="oc" style="margin-top:48px">${['bear','base','bull'].map(k => `<div>${k[0].toUpperCase() + k.slice(1)} case<b>₹${inr(fv(k))}</b><span class="${s[k].upside_pct >= 0 ? 'ok' : 'bad'}">${s[k].upside_pct > 0 ? '+' : ''}${num(s[k].upside_pct, 0)}% vs price</span></div>`).join('')}</div>
+    ${v.reliability === 'low' ? `<p class="note wn">${esc(v.reliability_note || '')}</p>` : ''}`;
+}
+function subRow(s) {
+  const na = s.status !== 'ok';
+  const val = na ? '<span class="na">Data Unavailable</span>' : `${esc(num(s.value, s.unit === 'x' ? 2 : 1))} ${esc(s.unit)}`;
+  const inputs = Object.entries(s.inputs).map(([k, v]) => `<div>${esc(k.replace(/_/g, ' '))}</div><div>${esc(Array.isArray(v) ? v.map(x => Array.isArray(x) ? x.join(' ') : x ?? '—').join(', ') : v ?? '—')}</div>`).join('');
+  return `<details class="sub"><summary><span>${esc(s.label)}: ${val}</span><b>${na ? '—' : num(s.points, 0)} / ${s.max}</b></summary>
+    <div class="kv"><div>Formula</div><div>${esc(s.formula)}</div>${inputs}<div>Bands</div><div>${esc(s.bands.join(' · '))}</div>${s.note ? `<div>Note</div><div>${esc(s.note)}</div>` : ''}</div></details>`;
+}
+
+function forensicBanner(b) {
+  const fz = b.forensic; if (!fz) return '';
+  const skipped = fz.skipped && fz.skipped.length ? `<span class="note">Skipped for lack of data: ${esc(fz.skipped.join(', '))}.</span>` : '';
+  if (!fz.flags.length) return `<div class="fzok"><span class="badge s-good">No Major Forensic Red Flags</span> <span class="small">${skipped}</span></div>`;
+  const sev = fz.flags.some(f => f.severity === 'red') ? 'red' : 'amber';
+  return `<section class="fz ${sev}" role="note" aria-label="Forensic caution"><b>Forensic caution: ${esc(fz.summary)}</b>
+    ${fz.flags.map(f => `<span>${esc(f.check)}: ${esc(f.text)}.</span>`).join('')}${skipped}</section>`;
+}
+async function refreshStock(sym) {
+  const btn = $('refreshBtn'), msg = $('refreshMsg');
+  btn.disabled = true; msg.textContent = 'Fetching fresh data…';
+  try {
+    const r = await fetch('/api/refresh/' + encodeURIComponent(sym), {method: 'POST'});
+    if (!r.ok) throw new Error((await r.json()).detail || r.status);
+    const nb = await r.json();
+    SNAP.companies = [nb, ...SNAP.companies.filter(c => c.symbol !== sym)].sort((a, c) => c.score.total - a.score.total);
+    $('detail').dataset.s = ''; route();
+  } catch (err) { msg.textContent = 'Could not refresh: ' + err.message; btn.disabled = false; }
+}
+let DL = null;
+try { window.claude?.use?.('downloads').then(d => { DL = d; }).catch(() => {}); } catch (_) {}
+async function saveFile(url, name, fallback) {
+  const msg = $('dlMsg');
+  try {
+    if (!DL) throw {code: 'unavailable'};
+    const r = await fetch(url); if (!r.ok) throw {code: 'missing'};
+    await DL.save({filename: name, data: await r.blob()});
+    if (msg) msg.textContent = 'Saved ' + name + '.';
+  } catch (e) {
+    if (e && e.code === 'declined') { if (msg) msg.textContent = 'Not saved.'; return; }
+    if (fallback) return fallback();
+    if (msg) msg.textContent = 'Saving files is not available in this view; use the app on your PC.';
+  }
+}
+function printMemo(b) {
+  const sc = b.score, v = b.valuation, pr = b.price, w = b.why_consider || {sentences: [], key_risk: ''}, fz = b.forensic || {flags: [], summary: ''};
+  const scen = v.status === 'ok' ? ['bear','base','bull'].map(k => `<td>${k[0].toUpperCase() + k.slice(1)}: ₹${inr(v.scenarios[k].fair_value_per_share)} (${v.scenarios[k].upside_pct > 0 ? '+' : ''}${num(v.scenarios[k].upside_pct, 0)}%)</td>`).join('') : '<td>Value range: Data Unavailable</td>';
+  $('memo').innerHTML = `<div class="m-top"><div><div>${esc(b.symbol)} · ${esc(b.sector)} · ${esc(tierTab(b) || b.size_band)}</div><h1>${esc(b.name)}</h1>
+      <div><b>${esc(sc.verdict)}</b>${b.signal ? ' · Signal: <b>' + esc(b.signal.action) + '</b>' : ''} · Price ₹${inr(pr.price)} · Last updated ${esc(ist(b.updated_at))} (${esc(srcName(b))})</div></div>
+      <div class="m-score">${num(sc.total, 0)}<div style="font-size:10pt;font-weight:400">out of 100</div></div></div>
+    <h2>Why consider this equity</h2>${w.sentences.map(x => `<div>${esc(x)}</div>`).join('')}${w.key_risk ? `<div><b>Key risk:</b> ${esc(w.key_risk)}</div>` : ''}
+    ${b.signal ? `<div style="margin-top:4px">${esc(b.signal.reason)}</div>` : ''}
+    <h2>Five pillars</h2><table><tr>${sc.pillars.map(p => `<td>${esc(SHORT[p.key])}: <b>${p.score == null ? 'n/a' : num(p.score, 0)}/${p.max}</b></td>`).join('')}</tr></table>
+    <h2>The ratios in plain words</h2><table>${(b.ratio_cards || []).map(r => `<tr><td>${esc(r.label)}</td><td><b>${r.value == null ? 'n/a' : (r.unit === 'x' ? num(r.value, 2) + 'x' : num(r.value, 1) + '%')}</b></td><td>${esc(PILL[r.status])}</td><td>${esc(r.line)}</td></tr>`).join('')}</table>
+    <h2>1 to 3-year outlook</h2><table><tr>${scen}<td>Price ₹${inr(pr.price)}</td></tr></table>
+    <h2>Forensic status</h2><div>${fz.flags.length ? fz.flags.map(f => esc(f.check + ': ' + f.text)).join('<br>') : 'No Major Forensic Red Flags.'}${fz.skipped && fz.skipped.length ? ' Skipped for lack of data: ' + esc(fz.skipped.join(', ')) + '.' : ''}</div>
+    ${b.lens ? `<h2>${esc(b.lens.badge)}</h2><div>${(b.lens.segments || []).map(x => esc(x.name + ': ' + x.detail)).join('<br>')}</div>` : ''}
+    <div class="m-foot">${esc(SNAP.disclaimer || $('foot').textContent)}</div>`;
+  document.body.classList.add('memo');
+  const done = () => { document.body.classList.remove('memo'); removeEventListener('afterprint', done); };
+  addEventListener('afterprint', done);
+  window.print();
+  setTimeout(done, 1500);
+}
+
+// ---------- My Portfolio
+let PF = {};
+try { PF = JSON.parse(localStorage.getItem('ea-portfolio') || '{}') || {}; } catch (_) { PF = {}; }
+const savePF = () => { try { localStorage.setItem('ea-portfolio', JSON.stringify(PF)); } catch (_) {} };
+const PALETTE = ['#1b365d','#2f6f9f','#5b9bd5','#1f7a4d','#6fb38a','#9a6200','#d9a441','#7a5195','#b42b2b','#5a6678','#a3b3c6','#3d8b8b'];
+function renderPortfolio() {
+  const cs = SNAP.companies, held = cs.filter(c => PF[c.symbol]);
+  const amt = c => { const a = Number(PF[c.symbol]?.amount); return a > 0 ? a : null; };
+  const anyAmt = held.length > 0 && held.every(c => amt(c) != null);
+  const partAmt = !anyAmt && held.some(c => amt(c) != null);
+  const wts = {}; let tot = 0;
+  held.forEach(c => { wts[c.symbol] = anyAmt ? (amt(c) || 0) : 1; tot += wts[c.symbol]; });
+  Object.keys(wts).forEach(k => wts[k] = tot ? wts[k] / tot : 0);
+  const sect = {}; held.forEach(c => sect[c.sector] = (sect[c.sector] || 0) + wts[c.symbol]);
+  const sects = Object.entries(sect).sort((a, b) => b[1] - a[1]);
+  const wscore = held.reduce((s, c) => s + c.score.total * wts[c.symbol], 0);
+  const warn = [];
+  if (sects[0] && sects[0][1] > 0.3501) warn.push(`${sects[0][0]} is ${num(sects[0][1] * 100, 0)}% of your portfolio, above the 35% single-sector limit.`);
+  if (sects.length >= 2 && sects[0][1] + sects[1][1] > 0.6001) warn.push(`Your top two sectors, ${sects[0][0]} and ${sects[1][0]}, are ${num((sects[0][1] + sects[1][1]) * 100, 0)}% together, above the 60% limit.`);
+  const heldSect = new Set(held.map(c => c.sector));
+  const ideas = [...new Set(cs.map(c => c.sector))].filter(x => !heldSect.has(x)).map(x => cs.filter(c => c.sector === x).sort((a, b) => b.score.total - a.score.total)[0])
+    .sort((a, b) => b.score.total - a.score.total).slice(0, 3);
+  const weak = held.map(c => {
+    const why = [];
+    if (['Watchlist', 'Avoid'].includes(c.score.verdict)) why.push(c.score.verdict);
+    if (c.signal && c.signal.action === "Don't buy") why.push("signal says Don't buy");
+    if (c.forensic && c.forensic.flags.length) why.push(c.forensic.flags.map(f => f.check.toLowerCase()).join(', '));
+    const cov = c.score.coverage; if (cov && cov.sub_metrics_available / cov.sub_metrics_total < 0.8) why.push(`only ${cov.sub_metrics_available} of ${cov.sub_metrics_total} sub-metrics had data`);
+    if (wts[c.symbol] > 0.25) why.push(`${num(wts[c.symbol] * 100, 0)}% of the portfolio in one stock`);
+    return why.length ? `<li><b>${esc(c.name)}</b>: ${esc(why.join('; '))}</li>` : '';
+  }).join('');
+  const colors = {}; sects.forEach(([x], i) => colors[x] = PALETTE[i % PALETTE.length]);
+  $('portfolio').innerHTML = `
+    <div class="hero" style="padding-top:0"><h2>${held.length ? `Your ${held.length} holdings score ${num(wscore, 0)}/100 on average` : 'Pick the stocks you hold'}</h2>
+      <p>Tick 5 to 10 stocks you own. Add the ₹ amount for each, or leave amounts empty for equal weights. Your picks stay in this browser.</p></div>
+    ${held.length ? `<section class="panel"><div class="kpis">
+        <div class="kpi">Weighted score<b>${num(wscore, 0)}/100</b></div>
+        <div class="kpi">Holdings<b>${held.length}</b></div>
+        <div class="kpi">Weighting<b>${anyAmt ? 'By ₹ amount' : 'Equal'}</b>${partAmt ? '<span class="small">Add a ₹ amount for every holding to weight by value.</span>' : ''}</div>
+        <div class="kpi">Signals<b>${['Buy','Wait',"Don't buy"].map(a => held.filter(c => c.signal && c.signal.action === a).length + ' ' + a).join(' · ')}</b></div></div>
+      <h3>Sector allocation</h3>
+      <div class="alloc" role="img" aria-label="${esc(sects.map(([x, v]) => x + ' ' + num(v * 100, 0) + '%').join(', '))}">${sects.map(([x, v]) => `<div style="width:${v * 100}%;background:${colors[x]}" title="${esc(x)} ${num(v * 100, 0)}%"></div>`).join('')}</div>
+      <div class="legend2">${sects.map(([x, v]) => `<span><i class="sw" style="background:${colors[x]}"></i>${esc(x)} ${num(v * 100, 0)}%</span>`).join('')}</div>
+      ${warn.length ? `<div class="fz amber" style="margin-top:14px"><b>Concentration warning</b>${warn.map(x => `<span>${esc(x)}</span>`).join('')}
+        ${ideas.length ? `<span>Sectors from your watchlist that you don't hold yet: ${ideas.map(c => `${esc(c.sector)} (best: ${esc(c.name)}, ${num(c.score.total, 0)}/100${c.signal ? ', ' + esc(c.signal.action) : ''})`).join('; ')}.</span>` : ''}</div>`
+        : `<p class="note" style="margin-top:12px">No sector is above 35% and the top two are within 60%.</p>`}
+      ${weak ? `<h3 style="margin-top:16px">Holdings to look at</h3><ul class="tight">${weak}</ul>` : '<p class="note">None of your holdings has a weak verdict, a red flag or a data gap.</p>'}
+      <p class="note">Tier mix: ${esc(['Blue-chip','Mid-cap','Rising Stars'].map(t => t + ' ' + num(held.filter(c => tierTab(c) === t).reduce((s, c) => s + wts[c.symbol], 0) * 100, 0) + '%').join(' · '))}</p></section>` : ''}
+    <section class="panel"><h3>Your holdings</h3><p class="lede">${held.length < 5 ? 'Tick at least 5 for a useful sector check.' : held.length > 10 ? 'More than 10 picked; the check still works.' : held.length + ' picked.'}</p>
+      <div class="pgrid">${cs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => `<label class="prow"><input type="checkbox" data-pf="${esc(c.symbol)}" ${PF[c.symbol] ? 'checked' : ''} aria-label="I hold ${esc(c.name)}">
+        <span><b>${esc(c.name)}</b><br><span class="small">${esc(c.sector)} · ${num(c.score.total, 0)}/100</span></span>
+        <input type="number" min="0" step="1000" inputmode="numeric" placeholder="₹ amount" data-amt="${esc(c.symbol)}" value="${PF[c.symbol]?.amount ?? ''}" ${PF[c.symbol] ? '' : 'disabled'} aria-label="₹ invested in ${esc(c.name)}"></label>`).join('')}</div></section>`;
+}
+function setView(v) {
+  view = v;
+  $('vCompanies').setAttribute('aria-pressed', v === 'companies'); $('vPortfolio').setAttribute('aria-pressed', v === 'portfolio');
+  if (v === 'portfolio') { $('home').style.display = 'none'; $('detail').style.display = 'none'; $('portfolio').style.display = 'block'; renderPortfolio(); }
+  else { $('portfolio').style.display = 'none'; route(); }
+}
+
+function renderDetail(b) {
+  const sc = b.score, f = b.financials, v = b.valuation, pr = b.price, w = b.why_consider || {sentences: [b.headline], key_risk: ''};
+  const pe = (sub(b, 'peg') || sub(b, 'pe_rel') || {inputs: {}}).inputs.pe_ttm;
+  const peers = b.peers.rows.map(p => `<tr class="${p.is_self ? 'self' : ''}"><td>${esc(p.name)}</td><td>${num(p.pe)}</td><td>${inr(p.market_cap_cr)}</td><td>${num(p.net_margin_qtr_pct)}%</td><td>${p.roce_pct == null ? '—' : num(p.roce_pct, 0) + '%'}</td></tr>`).join('');
+  const scen = v.status === 'ok' ? `<div class="scroll"><table><thead><tr><th>Scenario</th>${b.is_bfsi ? '<th>ROE used</th><th>Cost of equity</th><th>Growth</th><th>Justified P/B</th>' : '<th>Growth yrs 1-5</th><th>Discount rate</th><th>Terminal growth</th>'}<th>Value / share</th><th>vs price</th></tr></thead><tbody>
+    ${['bear','base','bull'].map(k => { const s = v.scenarios[k]; return `<tr><td>${k[0].toUpperCase() + k.slice(1)}</td>${b.is_bfsi ? `<td>${num(s.roe_used_pct)}%</td><td>${num(s.cost_of_equity_pct)}%</td><td>${num(s.growth_pct)}%</td><td>${num(s.justified_pb, 2)}</td>` : `<td>${num(s.stage1_growth_pct)}%</td><td>${num(s.discount_rate_pct)}%</td><td>${num(s.terminal_growth_pct)}%</td>`}<td>₹${inr(s.fair_value_per_share)}</td><td>${s.upside_pct > 0 ? '+' : ''}${num(s.upside_pct, 0)}%</td></tr>`; }).join('')}
+    </tbody></table></div>` : '';
+  const rows = [['Revenue ₹Cr', f.sales_cr], [b.is_bfsi ? 'Financing profit ₹Cr' : 'Operating profit ₹Cr', f.operating_profit_cr], ['Net profit ₹Cr', f.net_profit_cr], ['EPS ₹', f.eps, 2],
+    ['Operating margin %', f.opm_pct, 1], ['Net margin %', f.npm_pct, 1], ['Equity ₹Cr', f.equity_cr], ['Borrowings ₹Cr', f.borrowings_cr],
+    ['Debt / equity', f.debt_to_equity, 2], ['Cash from operations ₹Cr', f.cfo_cr], ['Free cash flow ₹Cr', f.fcf_cr]];
+  const raw = `<div class="scroll"><table><thead><tr><th>Metric</th>${f.years.map(y => `<th>${esc(y)}</th>`).join('')}</tr></thead><tbody>${rows.map(([l, a, d]) => `<tr><td>${esc(l)}</td>${(a || []).map(x => `<td>${d ? num(x, d) : inr(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const chk = b.verification.checks.map(c => `<div class="check"><span class="${c.status === 'pass' ? 'ok' : c.status === 'fail' ? 'bad' : 'wn'}">${c.status === 'pass' ? '✓' : c.status === 'fail' ? '✕' : '!'}</span> ${esc(c.check)}: <span class="small">${esc(c.detail)}</span></div>`).join('');
+  const prov = Object.entries(b.provenance).filter(([k]) => ['quote','annual','prices'].includes(k)).map(([k, p]) => `<li>${esc(k)}: ${esc(p.provider)}, fetched ${esc(p.fetched_at)} ${p.note ? '(' + esc(p.note) + ')' : ''} · <a href="${esc(p.url)}" target="_blank" rel="noopener">source</a></li>`).join('');
+  const notFree = (f.not_in_free_feed || []).filter(Boolean);
+  $('detail').innerHTML = `
+    <button class="back" type="button" id="backBtn">← All companies</button>
+
+    <section class="panel"><div class="verdict">${gauge(sc.total, 168)}<div>
+      <div class="small">${esc(b.symbol)} · ${esc(b.sector)} · ${esc(tierTab(b) || b.size_band)}${b.is_bfsi ? ' · Bank rubric' : ''}</div>
+      <h2>${esc(b.name)}</h2>
+      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px"><span class="badge ${VCLS[sc.verdict] || 's-na'}" style="font-size:15px;padding:5px 14px">${esc(sc.verdict)}</span>${b.lens ? `<a class="badge lensbadge" href="#lens-${esc(b.symbol)}" style="text-decoration:none">${esc(b.lens.badge)}</a>` : ''}</div>
+      ${b.signal ? `<div class="sigbox"><span class="badge sig ${sigCls(b.signal.action)}">${esc(b.signal.action)}</span><span>${esc(b.signal.reason)}</span>
+        <details class="tip"><summary aria-label="How the signal is decided">?</summary><div>${esc(b.signal.rule)} A research signal, not SEBI-registered advice.</div></details></div>` : ''}
+      <div class="facts"><span>Price <b>₹${inr(pr.price)}</b></span><span>P/E <b>${num(pe)}</b></span><span>52-week <b>₹${inr(pr.low_52w)} – ₹${inr(pr.high_52w)}</b></span></div>
+      <div class="fresh"><span>Last updated: <b>${esc(ist(b.updated_at))}</b> · ${esc(srcName(b))}</span>
+        ${SERVED() ? `<button type="button" id="refreshBtn">Refresh Data</button><span id="refreshMsg"></span>` : '<span>Refresh Data works in the app on your PC.</span>'}</div>
+      <div class="acts">${SERVED()
+        ? `<a href="/api/memo/${encodeURIComponent(b.symbol)}" download>Download 1-Page Memo (PDF)</a>
+           <a href="/api/deck/${encodeURIComponent(b.symbol)}" download>PowerPoint</a>
+           <a href="/api/deck/${encodeURIComponent(b.symbol)}?show=1" download>Slide show</a>`
+        : `<button type="button" id="memoBtn">Download 1-Page Memo (PDF)</button><button type="button" id="pptBtn">PowerPoint</button>
+           <span class="small" id="dlMsg">The slide show file opens from the app on your PC.</span>`}</div>
+    </div></div>
+    <div class="whybox"><h4>Why consider this equity</h4>${w.sentences.map(s => `<p>${esc(s)}</p>`).join('')}
+      ${w.key_risk ? `<div class="risk"><b aria-hidden="true">●</b><span><strong>Key risk to watch:</strong> ${esc(w.key_risk)}</span></div>` : ''}</div>
+    <p class="note">${sc.coverage.sub_metrics_available} of ${sc.coverage.sub_metrics_total} sub-metrics had data. Prices as of ${esc(pr.last_close_date)}.</p></section>
+
+    ${forensicBanner(b)}
+    ${b.lens ? `<div id="lens-${esc(b.symbol)}">${lensPanel(b.lens)}</div>` : ''}
+
+    <section class="panel"><h3>Five-pillar snapshot</h3><p class="lede">How the 100 points split across the five pillars.</p>
+      <div class="two"><div>${radar(sc)}</div><div>${pillarBars(sc)}<p class="note" style="margin-top:14px">Green is 70% or more of a pillar's points, amber 40 to 69%, red below 40%.</p></div></div></section>
+
+    <section class="panel"><h3>What the ratios mean for you</h3><p class="lede">Each key number in everyday words. Tap ? for a one-line definition.</p>
+      <div class="rgrid">${(b.ratio_cards || []).map(ratioCard).join('')}</div></section>
+
+    <section class="panel"><h3>${f.years.length} years of results</h3><p class="lede">₹ crore, consolidated, fiscal years ending March.</p>
+      <div class="two" style="align-items:start">
+        <div><div class="legend"><span><i class="sw" style="background:var(--navy)"></i>Revenue</span><span><i class="sw" style="background:var(--good)"></i>Net profit</span></div><svg class="chart" id="c1"></svg></div>
+        <div><div class="legend"><span><i class="sw" style="background:var(--navy)"></i>${b.is_bfsi ? 'Net margin %' : 'Operating margin %'}</span>${b.is_bfsi ? '' : '<span><i class="sw" style="background:var(--good)"></i>Net margin %</span>'}</div><svg class="chart" id="c2"></svg></div>
+      </div>${notFree.length ? `<p class="note">Not disclosed in free feed: ${esc(notFree.join(', '))}.</p>` : ''}</section>
+
+    <section class="panel"><h3>1 to 3-year outlook</h3><p class="lede">Bear, base and bull fair value per share against today's price.</p>
+      ${outlookBar(b)}
+      <div class="two" style="align-items:start;margin-top:16px"><div><b>Catalysts</b><ul class="tight">${b.outlook.catalysts.map(x => `<li>${esc(x)}</li>`).join('') || '<li>None triggered by the rules</li>'}</ul></div>
+      <div><b>Risks</b><ul class="tight">${b.outlook.risks.map(x => `<li>${esc(x)}</li>`).join('') || '<li>None triggered by the rules</li>'}</ul></div></div></section>
+
+    <section class="panel"><h3>Against its peers</h3><p class="lede">${b.conglomerate ? 'For reference only: this group is valued against its own history, not these peers.' : `Peer median P/E ${num(b.peers.peer_median_pe)}.`}</p>
+      <div class="scroll"><table><thead><tr><th>Company</th><th>P/E</th><th>Market cap ₹Cr</th><th>Net margin (last qtr)</th><th>ROCE</th></tr></thead><tbody>${peers}</tbody></table></div></section>
+
+    <details class="panel audit"><summary>Deep-Dive Audit &amp; Formulas</summary>
+      <h4>Every input, formula and point</h4><p class="note">${esc(sc.total_formula)}. A sub-metric marked Data Unavailable is left out and its pillar is scaled up proportionally.</p>
+      ${sc.pillars.map(p => `<div class="pillarhead"><span>${esc(p.label)}</span><span>${p.score == null ? 'n/a' : num(p.score, 1)} / ${p.max}</span></div>
+        <div class="small">${esc(p.formula)}${p.normalised ? ' (normalised)' : ''}</div>${p.subs.map(subRow).join('')}`).join('')}
+      <h4>Raw financials</h4>${raw}
+      <div class="two" style="align-items:start;margin-top:12px">
+        <div><div class="legend"><span><i class="sw" style="background:var(--navy)"></i>Equity</span><span><i class="sw" style="background:var(--bad)"></i>Borrowings</span></div><svg class="chart" id="c3"></svg></div>
+        <div><div class="legend"><span><i class="sw" style="background:var(--navy)"></i>Cash from operations</span><span><i class="sw" style="background:var(--good)"></i>Free cash flow</span></div><svg class="chart" id="c4"></svg></div></div>
+      <h4>Price against its 50 and 200-day averages</h4>
+      <div class="legend"><span><i class="sw" style="background:var(--ink)"></i>Close</span><span><i class="sw" style="background:var(--navy)"></i>50 DMA</span><span><i class="sw" style="background:var(--warn)"></i>200 DMA</span><span>RSI(14) ${num(pr.rsi14)}</span><span>1M ${num(pr.returns_pct['1M'])}% · 3M ${num(pr.returns_pct['3M'])}% · 6M ${num(pr.returns_pct['6M'])}%</span></div>
+      <svg class="chart" id="c5"></svg><p class="note">${esc(pr.returns_note)}</p>
+      <h4>Valuation model</h4>${scen}<p class="note">${esc(v.method || '')}. ${esc(v.assumptions_note || '')}</p>
+      <h4>What the company does</h4><p>${esc(b.about || 'No description in the free feed.')}</p>
+      <ul class="tight">${(v.tailwinds || []).map(t => `<li>${esc(t.theme)}${t.tailwind ? ': ' + esc(t.tailwind) : ''}</li>`).join('')}</ul><p class="note">${esc(v.tailwinds_note || '')}</p>
+      ${f.flags.length ? `<h4>Forensic flags</h4><ul class="tight">${f.flags.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <h4>Peer source</h4><p class="note">${esc(b.peers.peer_median_note)}. ${esc(b.peers.source_note)}</p>
+      <h4>Verification: <span class="${b.verification.status === 'pass' ? 'ok' : b.verification.status === 'fail' ? 'bad' : 'wn'}">${esc(b.verification.status)}</span></h4>${chk}
+      <ul class="tight" style="margin-top:10px">${prov}</ul>
+      ${b.data_warnings && b.data_warnings.length ? `<h4>Data notes</h4><ul class="tight">${b.data_warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+    </details>`;
+  $('backBtn').addEventListener('click', () => { location.hash = ''; });
+  if ($('memoBtn')) $('memoBtn').addEventListener('click', () => saveFile(`memos/${b.symbol}-memo.pdf`, `${b.symbol} research memo.pdf`, () => printMemo(b)));
+  if ($('pptBtn')) $('pptBtn').addEventListener('click', () => saveFile(`decks/${b.symbol}.pptx`, `${b.symbol} advisory.pptx`));
+  if ($('refreshBtn')) $('refreshBtn').addEventListener('click', () => refreshStock(b.symbol));
+  const yrs = f.years;
+  barChart($('c1'), yrs, [{name:'Revenue', data:f.sales_cr, color:'var(--navy)'}, {name:'Net profit', data:f.net_profit_cr, color:'var(--good)'}]);
+  lineChart($('c2'), yrs, b.is_bfsi ? [{data:f.npm_pct, color:'var(--navy)'}] : [{data:f.opm_pct, color:'var(--navy)'}, {data:f.npm_pct, color:'var(--good)'}], x => num(x, 1) + '%');
+  const audit = document.querySelector('.audit');
+  audit.addEventListener('toggle', () => { if (!audit.open || audit.dataset.drawn) return; audit.dataset.drawn = 1;
+    barChart($('c3'), yrs, [{name:'Equity', data:f.equity_cr, color:'var(--navy)'}, {name:'Borrowings', data:f.borrowings_cr, color:'var(--bad)'}]);
+    barChart($('c4'), yrs, [{name:'CFO', data:f.cfo_cr, color:'var(--navy)'}, {name:'FCF', data:f.fcf_cr, color:'var(--good)'}]);
+    const cl = pr.chart.close;
+    lineChart($('c5'), pr.chart.dates, [{data:cl, color:'var(--ink)', width:1.5}, {data:sma(cl, 50), color:'var(--navy)', width:2}, {data:sma(cl, 200), color:'var(--warn)', width:2}], x => inr(x));
+  });
+  window.scrollTo(0, 0);
+}
+
+function route() {
+  if (!SNAP) return;
+  if (view === 'portfolio') { if (location.hash) { view = 'companies'; setView('companies'); } else return; }
+  const h = decodeURIComponent(location.hash.slice(1)), lens = h.startsWith('lens-'), sym = h.replace(/^lens-/, '');
+  const b = SNAP.companies.find(c => c.symbol === sym);
+  $('home').style.display = b ? 'none' : '';
+  $('detail').style.display = b ? 'block' : 'none';
+  if (b) {
+    if ($('detail').dataset.s !== b.symbol) { renderDetail(b); $('detail').dataset.s = b.symbol; }
+    if (lens) $('lens-' + b.symbol)?.scrollIntoView({behavior: 'smooth'});
+  } else { $('detail').dataset.s = ''; renderHome(); }
+}
+
+function load(snap, label) {
+  if (!snap || !Array.isArray(snap.companies)) throw new Error('Not a snapshot file');
+  SNAP = snap;
+  $('detail').dataset.s = '';
+  const d = new Date(snap.generated_at);
+  const when = isNaN(d) ? snap.generated_at : d.toLocaleString('en-IN', {day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'});
+  $('stamp').textContent = `${snap.companies.length} companies · data from ${snap.data_adapter} · built ${when}${label ? ' · ' + label : ''}`;
+  $('foot').textContent = snap.disclaimer || $('foot').textContent;
+  route();
+}
+
+$('vCompanies').addEventListener('click', () => { if (location.hash) location.hash = ''; setView('companies'); });
+$('vPortfolio').addEventListener('click', () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); setView('portfolio'); });
+$('portfolio').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.pf) { if (t.checked) PF[t.dataset.pf] = {amount: null}; else delete PF[t.dataset.pf]; savePF(); renderPortfolio(); }
+  if (t.dataset.amt && PF[t.dataset.amt]) { const v = Number(t.value); PF[t.dataset.amt].amount = v > 0 ? v : null; savePF(); renderPortfolio(); }
+});
+$('tabs').addEventListener('click', e => { const t = e.target.closest('button[data-t]'); if (t) { filter = t.dataset.t; renderHome(); } });
+$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (c) location.hash = c.dataset.s; });
+addEventListener('hashchange', route);
+$('file').addEventListener('change', async e => {
+  const fl = e.target.files[0]; if (!fl) return;
+  try { load(JSON.parse(await fl.text()), 'from ' + fl.name); location.hash = ''; }
+  catch (err) { $('stamp').textContent = 'That file could not be read as a snapshot: ' + err.message; }
+});
+$('analyze').addEventListener('submit', async e => {
+  e.preventDefault();
+  const s = $('sym').value.trim().toUpperCase(); if (!s) return;
+  $('stamp').textContent = `Analysing ${s}…`;
+  try {
+    const r = await fetch('/api/analyze/' + encodeURIComponent(s));
+    if (!r.ok) throw new Error((await r.json()).detail || r.status);
+    const b = await r.json();
+    SNAP.companies = [b, ...SNAP.companies.filter(c => c.symbol !== b.symbol)];
+    load(SNAP, 'live ' + s); location.hash = b.symbol; route();
+  } catch (err) { $('stamp').textContent = `Could not analyse ${s}: ${err.message}`; }
+});
+
+(async () => {
+  for (const url of ['/api/snapshot', 'snapshot.json']) {
+    try {
+      const r = await fetch(url); if (!r.ok) continue;
+      load(await r.json());
+      if (url === '/api/snapshot') { $('analyze').style.display = 'flex'; $('toCrypto').href = '/crypto'; }
+      return;
+    } catch (_) {}
+  }
+  $('stamp').textContent = 'No snapshot found. Double-click start.bat, or load a snapshot file.';
+})();
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (location.hash) { $('detail').dataset.s = ''; route(); } }, 200); });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

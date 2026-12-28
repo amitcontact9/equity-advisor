@@ -1,0 +1,550 @@
+{
+ "_note": "Starter universe. Tier and theme labels are this app's own classification, not data. Peer groups are used by the Yahoo adapter (Screener captures carry their own peer table). Edit freely; add a stock by adding one entry.",
+ "benchmark": {
+  "name": "Nifty 50",
+  "yahoo": "^NSEI"
+ },
+ "stocks": [
+  {
+   "symbol": "TCS",
+   "name": "Tata Consultancy Services",
+   "sector": "IT Services",
+   "tier": "Blue-chip",
+   "themes": [
+    "Digital Infrastructure",
+    "AI services"
+   ],
+   "peers": [
+    "INFY",
+    "HCLTECH",
+    "WIPRO",
+    "TECHM",
+    "LTM"
+   ]
+  },
+  {
+   "symbol": "INFY",
+   "name": "Infosys",
+   "sector": "IT Services",
+   "tier": "Blue-chip",
+   "themes": [
+    "Digital Infrastructure",
+    "AI services"
+   ],
+   "peers": [
+    "TCS",
+    "HCLTECH",
+    "WIPRO",
+    "TECHM",
+    "LTM"
+   ]
+  },
+  {
+   "symbol": "HCLTECH",
+   "name": "HCL Technologies",
+   "sector": "IT Services",
+   "tier": "Blue-chip",
+   "themes": [
+    "Digital Infrastructure"
+   ],
+   "peers": [
+    "TCS",
+    "INFY",
+    "WIPRO",
+    "TECHM"
+   ]
+  },
+  {
+   "symbol": "HDFCBANK",
+   "name": "HDFC Bank",
+   "sector": "Banks",
+   "tier": "Blue-chip",
+   "bfsi": true,
+   "themes": [
+    "Financialisation"
+   ],
+   "peers": [
+    "ICICIBANK",
+    "SBIN",
+    "KOTAKBANK",
+    "AXISBANK"
+   ]
+  },
+  {
+   "symbol": "ICICIBANK",
+   "name": "ICICI Bank",
+   "sector": "Banks",
+   "tier": "Blue-chip",
+   "bfsi": true,
+   "themes": [
+    "Financialisation"
+   ],
+   "peers": [
+    "HDFCBANK",
+    "SBIN",
+    "KOTAKBANK",
+    "AXISBANK"
+   ]
+  },
+  {
+   "symbol": "SBIN",
+   "name": "State Bank of India",
+   "sector": "Banks",
+   "tier": "Blue-chip",
+   "bfsi": true,
+   "themes": [
+    "Financialisation"
+   ],
+   "peers": [
+    "HDFCBANK",
+    "ICICIBANK",
+    "KOTAKBANK",
+    "AXISBANK"
+   ]
+  },
+  {
+   "symbol": "BAJFINANCE",
+   "name": "Bajaj Finance",
+   "sector": "NBFC",
+   "tier": "Blue-chip",
+   "bfsi": true,
+   "themes": [
+    "Financialisation"
+   ],
+   "peers": [
+    "CHOLAFIN",
+    "SHRIRAMFIN",
+    "MUTHOOTFIN"
+   ]
+  },
+  {
+   "symbol": "RELIANCE",
+   "name": "Reliance Industries",
+   "sector": "Energy & Conglomerate",
+   "tier": "Blue-chip",
+   "themes": [
+    "Digital Infrastructure",
+    "Consumer retail",
+    "Renewables"
+   ],
+   "peers": [
+    "IOC",
+    "BPCL",
+    "HINDPETRO",
+    "ONGC"
+   ],
+   "conglomerate": true
+  },
+  {
+   "symbol": "LT",
+   "name": "Larsen & Toubro",
+   "sector": "Capital Goods & Infra",
+   "tier": "Blue-chip",
+   "themes": [
+    "Infrastructure capex",
+    "Defence"
+   ],
+   "peers": [
+    "SIEMENS",
+    "ABB",
+    "BHEL",
+    "KEC"
+   ],
+   "conglomerate": true
+  },
+  {
+   "symbol": "HINDUNILVR",
+   "name": "Hindustan Unilever",
+   "sector": "FMCG",
+   "tier": "Blue-chip",
+   "themes": [
+    "Consumption"
+   ],
+   "peers": [
+    "ITC",
+    "NESTLEIND",
+    "BRITANNIA",
+    "DABUR"
+   ]
+  },
+  {
+   "symbol": "ITC",
+   "name": "ITC",
+   "sector": "FMCG",
+   "tier": "Blue-chip",
+   "themes": [
+    "Consumption"
+   ],
+   "peers": [
+    "HINDUNILVR",
+    "NESTLEIND",
+    "BRITANNIA",
+    "DABUR"
+   ],
+   "conglomerate": true
+  },
+  {
+   "symbol": "MARUTI",
+   "name": "Maruti Suzuki",
+   "sector": "Auto",
+   "tier": "Blue-chip",
+   "themes": [
+    "Consumption",
+    "EV transition"
+   ],
+   "peers": [
+    "M&M",
+    "TMPV",
+    "BAJAJ-AUTO",
+    "EICHERMOT"
+   ]
+  },
+  {
+   "symbol": "M&M",
+   "name": "Mahindra & Mahindra",
+   "sector": "Auto",
+   "tier": "Blue-chip",
+   "themes": [
+    "EV transition",
+    "Rural"
+   ],
+   "peers": [
+    "MARUTI",
+    "TMPV",
+    "BAJAJ-AUTO",
+    "EICHERMOT"
+   ],
+   "conglomerate": true
+  },
+  {
+   "symbol": "BHARTIARTL",
+   "name": "Bharti Airtel",
+   "sector": "Telecom & Communications",
+   "tier": "Blue-chip",
+   "themes": [
+    "Digital Infrastructure"
+   ],
+   "peers": [
+    "IDEA",
+    "TATACOMM",
+    "INDUSTOWER"
+   ]
+  },
+  {
+   "symbol": "SUNPHARMA",
+   "name": "Sun Pharmaceutical",
+   "sector": "Pharma",
+   "tier": "Blue-chip",
+   "themes": [
+    "Healthcare"
+   ],
+   "peers": [
+    "DRREDDY",
+    "CIPLA",
+    "LUPIN",
+    "DIVISLAB"
+   ]
+  },
+  {
+   "symbol": "ULTRACEMCO",
+   "name": "UltraTech Cement",
+   "sector": "Cement",
+   "tier": "Blue-chip",
+   "themes": [
+    "Infrastructure capex"
+   ],
+   "peers": [
+    "AMBUJACEM",
+    "SHREECEM",
+    "ACC",
+    "DALBHARAT"
+   ]
+  },
+  {
+   "symbol": "BEL",
+   "name": "Bharat Electronics",
+   "sector": "Defence",
+   "tier": "Blue-chip",
+   "themes": [
+    "Defence indigenisation",
+    "Electronics"
+   ],
+   "peers": [
+    "HAL",
+    "BDL",
+    "DATAPATTNS",
+    "ASTRAMICRO"
+   ]
+  },
+  {
+   "symbol": "HAL",
+   "name": "Hindustan Aeronautics",
+   "sector": "Defence",
+   "tier": "Blue-chip",
+   "themes": [
+    "Defence indigenisation",
+    "SpaceTech"
+   ],
+   "peers": [
+    "BEL",
+    "BDL",
+    "MAZDOCK"
+   ]
+  },
+  {
+   "symbol": "NTPC",
+   "name": "NTPC",
+   "sector": "Power",
+   "tier": "Blue-chip",
+   "themes": [
+    "Renewables"
+   ],
+   "peers": [
+    "POWERGRID",
+    "TATAPOWER",
+    "ADANIPOWER",
+    "NHPC"
+   ],
+   "utility": true
+  },
+  {
+   "symbol": "TATAPOWER",
+   "name": "Tata Power",
+   "sector": "Power",
+   "tier": "Rising Star",
+   "themes": [
+    "Renewables",
+    "EV charging",
+    "Power transmission"
+   ],
+   "peers": [
+    "NTPC",
+    "POWERGRID",
+    "ADANIGREEN",
+    "NHPC"
+   ],
+   "utility": true
+  },
+  {
+   "symbol": "PERSISTENT",
+   "name": "Persistent Systems",
+   "sector": "IT Services",
+   "tier": "Mid-cap",
+   "themes": [
+    "AI services",
+    "Digital Infrastructure"
+   ],
+   "peers": [
+    "COFORGE",
+    "MPHASIS",
+    "LTTS"
+   ]
+  },
+  {
+   "symbol": "COFORGE",
+   "name": "Coforge",
+   "sector": "IT Services",
+   "tier": "Mid-cap",
+   "themes": [
+    "AI services"
+   ],
+   "peers": [
+    "PERSISTENT",
+    "MPHASIS",
+    "LTTS"
+   ]
+  },
+  {
+   "symbol": "POLYCAB",
+   "name": "Polycab India",
+   "sector": "Electricals",
+   "tier": "Mid-cap",
+   "themes": [
+    "Infrastructure capex",
+    "Electrification"
+   ],
+   "peers": [
+    "KEI",
+    "HAVELLS",
+    "FINCABLES"
+   ]
+  },
+  {
+   "symbol": "CUMMINSIND",
+   "name": "Cummins India",
+   "sector": "Capital Goods",
+   "tier": "Mid-cap",
+   "themes": [
+    "Infrastructure capex",
+    "Data-centre power"
+   ],
+   "peers": [
+    "SIEMENS",
+    "ABB",
+    "THERMAX"
+   ]
+  },
+  {
+   "symbol": "DIXON",
+   "name": "Dixon Technologies",
+   "sector": "Electronics Manufacturing",
+   "tier": "Rising Star",
+   "themes": [
+    "Electronics manufacturing (PLI)",
+    "Semiconductors"
+   ],
+   "peers": [
+    "KAYNES",
+    "SYRMA",
+    "AMBER"
+   ]
+  },
+  {
+   "symbol": "KAYNES",
+   "name": "Kaynes Technology",
+   "sector": "Electronics Manufacturing",
+   "tier": "Rising Star",
+   "themes": [
+    "Semiconductors (OSAT)",
+    "Electronics manufacturing (PLI)"
+   ],
+   "peers": [
+    "DIXON",
+    "SYRMA",
+    "AMBER"
+   ]
+  },
+  {
+   "symbol": "CGPOWER",
+   "name": "CG Power & Industrial Solutions",
+   "sector": "Capital Goods",
+   "tier": "Rising Star",
+   "themes": [
+    "Semiconductors (OSAT)",
+    "Electrification"
+   ],
+   "peers": [
+    "SIEMENS",
+    "ABB",
+    "BHEL"
+   ]
+  },
+  {
+   "symbol": "TATAELXSI",
+   "name": "Tata Elxsi",
+   "sector": "Engineering R&D",
+   "tier": "Rising Star",
+   "themes": [
+    "AI",
+    "DeepTech"
+   ],
+   "peers": [
+    "LTTS",
+    "KPITTECH",
+    "CYIENT"
+   ]
+  },
+  {
+   "symbol": "KPITTECH",
+   "name": "KPIT Technologies",
+   "sector": "Engineering R&D",
+   "tier": "Rising Star",
+   "themes": [
+    "AI",
+    "EV software"
+   ],
+   "peers": [
+    "TATAELXSI",
+    "LTTS",
+    "CYIENT"
+   ]
+  },
+  {
+   "symbol": "DATAPATTNS",
+   "name": "Data Patterns",
+   "sector": "Defence",
+   "tier": "Rising Star",
+   "themes": [
+    "Defence indigenisation",
+    "SpaceTech"
+   ],
+   "peers": [
+    "BEL",
+    "ASTRAMICRO",
+    "PARAS"
+   ]
+  },
+  {
+   "symbol": "SUZLON",
+   "name": "Suzlon Energy",
+   "sector": "Renewables",
+   "tier": "Rising Star",
+   "themes": [
+    "Renewables"
+   ],
+   "peers": [
+    "INOXWIND",
+    "WAAREEENER",
+    "PREMIERENE"
+   ]
+  },
+  {
+   "symbol": "WAAREEENER",
+   "name": "Waaree Energies",
+   "sector": "Renewables",
+   "tier": "Rising Star",
+   "themes": [
+    "Renewables",
+    "Solar manufacturing"
+   ],
+   "peers": [
+    "PREMIERENE",
+    "SUZLON",
+    "INOXWIND"
+   ]
+  },
+  {
+   "symbol": "NETWEB",
+   "name": "Netweb Technologies",
+   "sector": "Computing Hardware",
+   "tier": "Rising Star",
+   "themes": [
+    "AI infrastructure",
+    "Supercomputing"
+   ],
+   "peers": [
+    "DIXON",
+    "KAYNES"
+   ]
+  },
+  {
+   "symbol": "ANANTRAJ",
+   "name": "Anant Raj",
+   "sector": "Real Estate & Data Centres",
+   "tier": "Rising Star",
+   "themes": [
+    "Data centres",
+    "Digital Infrastructure"
+   ],
+   "peers": [
+    "DLF",
+    "GODREJPROP"
+   ]
+  },
+  {
+   "symbol": "TATACOMM",
+   "name": "Tata Communications",
+   "sector": "Telecom & Communications",
+   "tier": "Mid-cap",
+   "themes": [
+    "Digital Infrastructure",
+    "Cloud & data centres"
+   ],
+   "peers": [
+    "BHARTIARTL",
+    "ROUTE",
+    "STLTECH"
+   ]
+  }
+ ]
+}
