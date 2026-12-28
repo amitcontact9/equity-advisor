@@ -184,6 +184,27 @@ def build() -> Presentation:
               "For banks it uses next year's profit times a fair P/E, averaged with next year's book value times a fair "
               "price-to-book. These are model estimates, not forecasts.")
 
+    # 10b buy now or wait, stop-loss and how many shares
+    s = prs.slides.add_slide(blank)
+    _header(s, "Buy now, wait, and how many?", "Three numbers decided in advance")
+    _box(s, 0.8, 1.9, 11.7, 1.0, fill=SOFT)
+    zx0, zx1 = 4.2, 7.4
+    _box(s, zx0, 1.9, zx1 - zx0, 1.0, fill=RGBColor(0xD9, 0xEF, 0xE2), shape=MSO_SHAPE.RECTANGLE)
+    _text(s, zx0, 2.15, zx1 - zx0, 0.5, "Entry zone ₹1,400 – ₹1,590", 15, True, GOOD, PP_ALIGN.CENTER)
+    _box(s, 9.6, 1.75, 0.08, 1.3, fill=NAVY, shape=MSO_SHAPE.RECTANGLE)
+    _text(s, 8.8, 3.1, 1.8, 0.5, "Today ₹1,650", 14, True, NAVY, PP_ALIGN.CENTER)
+    _box(s, 2.3, 1.75, 0.06, 1.3, fill=BAD, shape=MSO_SHAPE.RECTANGLE)
+    _text(s, 1.4, 3.1, 1.9, 0.5, "Stop ₹1,480", 14, True, BAD, PP_ALIGN.CENTER)
+    _card(s, 0.8, 4.0, 3.75, 2.6, "Above the zone", ["Wait for a lower price."], NAVY)
+    _card(s, 4.8, 4.0, 3.75, 2.6, "Stop-loss", ["Where you would sell", "to keep a loss small."], BAD)
+    _card(s, 8.8, 4.0, 3.75, 2.6, "How many shares", ["₹5,000 you'd accept losing", "÷ ₹160 drop to the stop", "= about 31 shares"], GOOD)
+    _notes(s, "Entry zone: from the careful value (or the 200-day average, if higher) up to the middle value less a 10% "
+              "cushion. Above it the model says wait; inside it, build a position in steps. Stop-loss: 1.5 times one "
+              "month's normal swing below the price, or just under the 200-day average if that is closer. How many shares: "
+              "the most you would accept losing on one stock divided by the drop to the stop, capped at 10% of your money "
+              "in one stock and 35% in one sector, halved if a red flag fired. Figures on this slide are an example. "
+              "The final call is always yours.")
+
     # 11 special rules
     s = prs.slides.add_slide(blank)
     _header(s, "Special rules and badges", "So that different kinds of business are judged fairly")

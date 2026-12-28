@@ -44,6 +44,8 @@ class HybridAdapter(DataAdapter):
         if not closes or not new_px or not old_px:
             c.warnings.append("Yahoo returned no usable prices; using the capture's prices")
             return c
+        from .yahoo_adapter import analyst_from_info
+        c.analyst = analyst_from_info(info, raw.get("fetched_at"))
         k = new_px / old_px
         q = c.quote
         q.price = new_px

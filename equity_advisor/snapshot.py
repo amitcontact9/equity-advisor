@@ -105,6 +105,14 @@ def _write_json(path: str, obj: Any) -> None:
     os.replace(tmp, path)
 
 
+def app_version() -> str:
+    try:
+        with open(os.path.join(HERE, "VERSION"), encoding="utf-8") as fh:
+            return fh.read().strip()
+    except Exception:
+        return "unknown"
+
+
 def _rate_limited(ex: Exception) -> bool:
     t = f"{type(ex).__name__} {ex}".lower()
     return any(k in t for k in ("ratelimit", "rate limit", "too many requests", "429"))
@@ -151,7 +159,7 @@ def build_incremental(adapter: DataAdapter, out_dir: str, universe: Optional[Dic
                  for s in order if s in fresh or s in prev]
         comps.sort(key=lambda b: b["score"]["total"], reverse=True)
         return {"app": "Personal Equity Advisor", "schema_version": 1, "generated_at": _now(),
-                "data_adapter": adapter.name, "complete": final,
+                "data_adapter": adapter.name, "complete": final, "app_version": app_version(),
                 "benchmark": {"name": bench.name, "provenance": vars(bench.provenance),
                               "last": [bench.dates[-1], bench.close[-1]] if bench.dates else None} if bench else None,
                 "universe": {"total": len(entries), "list": status["list"], "list_fetched_at": status["list_fetched_at"]},

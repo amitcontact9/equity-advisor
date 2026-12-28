@@ -162,6 +162,25 @@ footer{border-top:1px solid var(--line);padding:22px 0 30px;font-size:13px;color
 .learn-card .ex{color:var(--mute)}.learn-card .mine{color:var(--navy);font-weight:600}
 .buildbar{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;margin:0 0 14px;display:grid;gap:8px}
 .pbar{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--navy)}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.fan{width:100%;height:auto;max-height:300px;display:block;margin:6px 0 8px}
+.fan .fl{font-size:12px;fill:var(--mute);font-variant-numeric:tabular-nums}.fan .fl.ok{fill:var(--good)}.fan .fl.bad{fill:var(--bad)}.fan .fl.nv{fill:var(--navy)}.fan .fl.zl{fill:var(--good)}
+.fz-band{fill:var(--navy);opacity:.10}.fz-zone{fill:var(--good);opacity:.10}.fz-grid{stroke:var(--line)}
+.fz-stop{stroke:var(--bad);stroke-dasharray:5 4;stroke-width:1.5}.fz-l{fill:none;stroke-width:2.5}.fz-l.bear{stroke:var(--bad)}.fz-l.base{stroke:var(--navy)}.fz-l.bull{stroke:var(--good)}
+.fz-now{fill:var(--navy)}.scen-lines p{margin:6px 0;font-size:14px;line-height:1.45}.scen-lines .ok{color:var(--good)}.scen-lines .bad{color:var(--bad)}.scen-lines .nv{color:var(--navy)}
+.zonebox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card)}.zonebox p{margin:6px 0;font-size:14px}
+.zonebox .zr{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;margin:4px 0}.zonebox.in{border-color:var(--good)}.zonebox.above{border-color:var(--warn)}
+.bv{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.news{list-style:none;padding:0;margin:6px 0}.news li{margin:6px 0;font-size:14px}
+.nt{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--soft);color:var(--mute);text-transform:capitalize}.nt.positive{color:var(--good);background:var(--good-bg)}.nt.negative{color:var(--bad);background:var(--bad-bg)}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.setgrid label{display:grid;gap:6px;font-size:14px}
+.setgrid input{padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit}
+details.tip.wide{margin-top:10px}
+.pplain{list-style:none;padding:0;margin:12px 0 0;font-size:13.5px;line-height:1.45}.pplain li{margin:5px 0;color:var(--mute)}.pplain b{color:var(--ink)}
+.howto{border-color:var(--navy)}.howto ol{margin:6px 0 10px 18px}
+.lsteps{display:flex;flex-wrap:wrap;gap:8px}.lsteps button[aria-pressed="true"]{background:var(--navy);color:var(--navy-ink);border-color:var(--navy)}
+.quiz{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.qopts{display:flex;flex-wrap:wrap;gap:8px}
+.qopts button.right{border-color:var(--good);color:var(--good)}.qopts button.wrong{border-color:var(--bad);color:var(--bad)}.qres{font-size:14px;margin:6px 0}
+.mine.live{margin-top:12px}
 </style>
 </head>
 <body>
@@ -271,7 +290,7 @@ function renderHome() {
   $('lead').textContent = top ? `${top.name} leads ${where ? where + ' ' : ''}at ${num(top.score.total, 0)}/100` : 'No companies in this view';
   $('cards').innerHTML = list.map(b => `<button class="card" type="button" data-s="${esc(b.symbol)}">
       <div class="row"><div><div class="name">${esc(b.name)}</div><div class="small">${esc(b.symbol)} · ${esc(b.sector)} · ${esc(tierTab(b) || b.size_band)}</div></div>${gauge(b.score.total, 64)}</div>
-      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px"><span class="badge ${VCLS[b.score.verdict] || 's-na'}">${esc(b.score.verdict)}</span>${b.forensic && b.forensic.flags.length ? `<span class="badge s-watch">Red flag</span>` : ''}${b.lens ? `<span class="badge lensbadge">${esc(b.lens.badge)}</span>` : ''}<span class="small" style="margin-left:auto">₹${inr(b.price.price)}</span></div>
+      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px"><span class="badge ${VCLS[b.score.verdict] || 's-na'}">${esc(b.score.verdict)}</span>${b.forensic && b.forensic.flags.length ? `<span class="badge s-watch" title="${esc(BADGE_PLAIN.red)}">Red flag</span>` : ''}${b.lens ? `<span class="badge lensbadge" title="${esc(BADGE_PLAIN.lens)}">${esc(b.lens.badge)}</span>` : ''}<span class="small" style="margin-left:auto">₹${inr(b.price.price)}</span></div>
       <div class="small">Last updated: ${esc(ist(b.updated_at))}</div>
       ${b.why_consider ? `<p class="why1">${esc(b.why_consider.sentences[0])}</p>` : ''}
       ${pillarBars(b.score)}</button>`).join('');
@@ -411,6 +430,141 @@ function printMemo(b) {
 let PF = {};
 try { PF = JSON.parse(localStorage.getItem('ea-portfolio') || '{}') || {}; } catch (_) { PF = {}; }
 const savePF = () => { try { localStorage.setItem('ea-portfolio', JSON.stringify(PF)); } catch (_) {} };
+// ------------------------------------------------------------------ what could happen next
+function fanChart(b) {
+  const p = b.projection; if (!p || p.status !== 'ok') return '<p class="na">Price ranges: Data Unavailable.</p>';
+  const W = 640, H = 260, L = 64, R = 92, T = 16, B = 34;
+  const xs = [0, 3, 6, 12, 24], X = m => L + (W - L - R) * m / 24;
+  const z = b.entry_zone || {}, st = b.stop_loss || {};
+  const pts = [{months: 0, bear: p.price, base: p.price, bull: p.price, band_low: p.price, band_high: p.price}, ...p.points];
+  const all = pts.flatMap(r => [r.bear, r.base, r.bull, r.band_low, r.band_high]).concat([st.level, z.low, z.high]).filter(v => v != null);
+  let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.08 || p.price * 0.1; lo -= pad; hi += pad;
+  const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const line = k => pts.every(r => r[k] != null) ? pts.map((r, i) => `${i ? 'L' : 'M'}${X(r.months).toFixed(1)},${Y(r[k]).toFixed(1)}`).join(' ') : '';
+  const band = pts.every(r => r.band_low != null) ? `M${pts.map(r => `${X(r.months).toFixed(1)},${Y(r.band_high).toFixed(1)}`).join(' L')} L${pts.slice().reverse().map(r => `${X(r.months).toFixed(1)},${Y(r.band_low).toFixed(1)}`).join(' L')} Z` : '';
+  const last = pts[pts.length - 1];
+  const endLab = (k, n, cls) => last[k] != null ? `<text x="${X(24) + 6}" y="${Y(last[k]) + 4}" class="fl ${cls}">${n} ₹${inr(last[k])}</text>` : '';
+  const ticks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1];
+  return `<svg class="fan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Price ranges at 3, 6, 12 and 24 months">
+    ${z.status === 'ok' ? `<rect x="${L}" y="${Y(z.high)}" width="${W - L - R}" height="${Math.max(2, Y(z.low) - Y(z.high))}" class="fz-zone"/><text x="${L + 4}" y="${Y(z.high) + 12}" class="fl zl">Entry zone</text>` : ''}
+    ${band ? `<path d="${band}" class="fz-band"/>` : ''}
+    ${ticks.map(v => `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" class="fl ax">₹${inr(v)}</text>`).join('')}
+    ${xs.map(m => `<line x1="${X(m)}" x2="${X(m)}" y1="${T}" y2="${H - B}" class="fz-grid"/><text x="${X(m)}" y="${H - 12}" text-anchor="middle" class="fl ax">${m ? m + ' mo' : 'Now'}</text>`).join('')}
+    ${st.level ? `<line x1="${L}" x2="${W - R}" y1="${Y(st.level)}" y2="${Y(st.level)}" class="fz-stop"/><text x="${W - R + 6}" y="${Y(st.level) + 4}" class="fl bad">Stop ₹${inr(st.level)}</text>` : ''}
+    ${p.uses_model_values ? `<path d="${line('bear')}" class="fz-l bear"/><path d="${line('base')}" class="fz-l base"/><path d="${line('bull')}" class="fz-l bull"/>
+      ${endLab('bull', 'Bull', 'ok')}${endLab('base', 'Base', 'nv')}${endLab('bear', 'Bear', 'bad')}` : ''}
+    <circle cx="${X(0)}" cy="${Y(p.price)}" r="5" class="fz-now"/><text x="${X(0) + 8}" y="${Y(p.price) - 8}" class="fl nv">Today ₹${inr(p.price)}</text>
+  </svg>
+  <div class="scroll"><table class="tnum"><thead><tr><th></th>${p.points.map(r => `<th>${r.months} months</th>`).join('')}</tr></thead><tbody>
+    ${p.uses_model_values ? ['bull', 'base', 'bear'].map(k => `<tr><td>${{bull: 'Hopeful (bull)', base: 'Middle (base)', bear: 'Careful (bear)'}[k]}</td>${p.points.map(r => `<td>₹${inr(r[k])}</td>`).join('')}</tr>`).join('') : ''}
+    ${p.points[0].band_low != null ? `<tr><td>Normal swings</td>${p.points.map(r => `<td>₹${inr(r.band_low)} – ₹${inr(r.band_high)}</td>`).join('')}</tr>` : ''}
+  </tbody></table></div>`;
+}
+
+function betterValue(b) {
+  const z = b.entry_zone || {};
+  if (z.where !== 'above') return '';
+  const same = SNAP.companies.filter(c => c.symbol !== b.symbol && c.sector === b.sector && c.entry_zone && ['inside', 'below'].includes(c.entry_zone.where)
+    && c.score.total >= 50 && !(c.forensic && c.forensic.flags.length));
+  if (!same.length) return `<div class="bv"><b>Better value in ${esc(b.sector)} right now</b><p class="note">No other ${esc(b.sector)} stock in the list is both inside or below its own entry zone and scoring 50 or more without a red flag.</p></div>`;
+  const reason = c => {
+    const bits = [`${num(c.score.total, 0)}/100 (${c.score.verdict})`, c.entry_zone.where === 'inside' ? 'price inside its entry zone' : 'price below its entry zone'];
+    const roe = sub(c, 'roe') || sub(c, 'roce'), mine = sub(b, 'roe') || sub(b, 'roce');
+    if (roe && roe.value != null && mine && mine.value != null) bits.push(`earns ₹${num(roe.value, 0)} per ₹100 (${b.name.split(' ')[0]}: ₹${num(mine.value, 0)})`);
+    const self = (c.peers.rows || []).find(r => r.is_self);
+    if (c.is_bfsi && self && self.pb) bits.push(`P/B ${num(self.pb, 2)}`);
+    const g = sub(c, 'pat_cagr'); if (g && g.value != null) bits.push(`profit growth ${num(g.value, 0)}% a year`);
+    return bits.join(', ');
+  };
+  return `<div class="bv"><b>Better value in ${esc(b.sector)} right now</b><ul class="tight">${same.sort((x, y) => y.score.total - x.score.total).slice(0, 3).map(c => `<li><a href="#${esc(c.symbol)}">${esc(c.name)}</a>: ${esc(reason(c))}.</li>`).join('')}</ul>
+    <p class="note">Same rules as this card: score of 50 or more, no red flag, and today's price inside or below that stock's own entry zone. Only stocks already in your list are compared.</p></div>`;
+}
+
+function forwardSection(b) {
+  const s = b.scenario_lines || {}, z = b.entry_zone || {}, st = b.stop_loss || {}, an = b.analyst || {}, p = b.projection || {};
+  const base = b.valuation.status === 'ok' ? b.valuation.scenarios.base : null;
+  return `<section class="panel" id="fwd-${esc(b.symbol)}"><h3>What could happen next: 3 to 24 months</h3>
+    <p class="lede">Three paths from the model's own values, with the share's normal ups and downs shaded. A range, not a promise.</p>
+    ${fanChart(b)}
+    ${s.bear ? `<div class="scen-lines"><p><b class="bad">●</b> ${esc(s.bear)}</p><p><b class="nv">●</b> ${esc(s.base)}</p><p><b class="ok">●</b> ${esc(s.bull)}</p>${s.note ? `<p class="note wn">${esc(s.note)}</p>` : ''}</div>` : ''}
+    ${p.caution ? `<p class="note wn">${esc(p.caution)}</p>` : ''}
+    <div class="three" style="align-items:start;margin-top:14px">
+      <div class="zonebox ${z.where === 'inside' ? 'in' : z.where === 'above' ? 'above' : z.where === 'below' ? 'below' : 'na'}"><b>Entry price zone</b>
+        ${z.status === 'ok' ? `<div class="zr">₹${inr(z.low)} – ₹${inr(z.high)}</div>` : ''}<p>${esc(z.line || 'Data Unavailable')}</p>
+        <details class="tip"><summary aria-label="How the zone is set">?</summary><div>${esc(z.rule || '')}${z.inputs ? ` Here: middle value ₹${inr(z.inputs.base_value)}, careful value ₹${inr(z.inputs.bear_value)}, 200-day average ₹${inr(z.inputs.dma200)}.` : ''}</div></details></div>
+      ${sizingBox(b)}
+      <div class="zonebox stop"><b>Stop-loss level</b>${st.status === 'ok' ? `<div class="zr">₹${inr(st.level)}</div><p>${esc(st.line)}</p>` : '<p>Data Unavailable</p>'}
+        <details class="tip"><summary aria-label="How the stop-loss is set">?</summary><div>${esc(st.rule || '')}${st.inputs ? ` Here: one month's normal swing ${num(st.inputs.monthly_swing_pct)}%, 200-day average ₹${inr(st.inputs.dma200)}.` : ''}</div></details></div>
+    </div>
+    <div class="two" style="align-items:start;margin-top:14px">
+      <div><b>What other models say</b>${an.mean ? `<p>${esc(String(an.analysts))} analysts' 12-month target: middle ₹${inr(an.mean)}, range ₹${inr(an.low)} – ₹${inr(an.high)}${an.consensus ? `, consensus "${esc(an.consensus)}"` : ''}. Our middle value: ₹${inr(base && base.fair_value_per_share)}.</p><p class="note">${esc(an.source)}, read ${esc(ist(an.fetched_at))}. Shown for comparison only; it never changes this app's score.</p>` : `<p class="note">Not available in free feed${SERVED() ? '' : ' for this preview; on your PC the app reads analyst targets from Yahoo'}.</p>`}</div>
+      <div><b>Latest news</b><div id="news-${esc(b.symbol)}"><p class="note">${SERVED() ? 'Loading headlines…' : 'News not available in free feed for this preview; on your PC the app reads Google News headlines.'}</p></div></div>
+    </div>
+    ${betterValue(b)}
+    <details class="tip wide"><summary>How these ranges are worked out</summary><div>${esc(p.rule || '')} ${esc(p.note || '')}${p.volatility_pct ? ` This share's yearly volatility over the last year: ${num(p.volatility_pct)}%.` : ''}</div></details>
+    <p class="note">The recommendation is the verdict at the top of this card. These ranges and levels are fixed rules on the app's own numbers, not advice and not a forecast.</p>
+  </section>`;
+}
+
+async function loadNews(sym) {
+  const box = $('news-' + sym); if (!box || !SERVED()) return;
+  try {
+    const r = await fetch('/api/news/' + encodeURIComponent(sym)); const n = await r.json();
+    if (n.status !== 'ok' || !n.items.length) { box.innerHTML = `<p class="note">${esc(n.note || 'News not available in free feed')}.</p>`; return; }
+    box.innerHTML = `<ul class="news">${n.items.map(i => `<li><span class="nt ${i.tag}">${i.tag}</span> ${i.link ? `<a href="${esc(i.link)}" target="_blank" rel="noopener noreferrer">${esc(i.title)}</a>` : esc(i.title)}<span class="small"> · ${esc(i.source)} · ${esc(i.published ? new Date(i.published).toLocaleDateString('en-IN', {day: 'numeric', month: 'short'}) : '')}</span></li>`).join('')}</ul>
+      <p class="note">${esc(n.source)}. ${esc(n.note)}</p>`;
+  } catch (_) { box.innerHTML = '<p class="note">News not available in free feed.</p>'; }
+}
+
+// ------------------------------------------------------------------ how many shares (stored only in this browser)
+const SET_KEY = 'ea-settings';
+const SETTINGS = (() => { try { return Object.assign({total: null, riskPct: 1, maxStockPct: 10, maxSectorPct: 35}, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (_) { return {total: null, riskPct: 1, maxStockPct: 10, maxSectorPct: 35}; } })();
+const saveSettings = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SETTINGS)); } catch (_) {} };
+
+function sizing(b) {
+  const st = b.stop_loss || {}, z = b.entry_zone || {}, price = b.price.price, S = SETTINGS;
+  const rule = `Mechanical sizing rule, your call: shares = the most you would accept losing on one stock (${num(S.riskPct, 1)}% of your total) divided by the drop from the buying price to the stop-loss, capped so one stock is at most ${num(S.maxStockPct, 0)}% of your total and one sector at most ${num(S.maxSectorPct, 0)}%.`;
+  if (!S.total) return {html: `<p>Add your total investing amount under <b>My Portfolio → Sizing settings</b> to see a share count. It stays only in this browser.</p>`, rule};
+  if (!st.level) return {html: '<p>No stop-loss level for this stock, so no share count.</p>', rule};
+  const calc = px => {
+    const risk = S.total * S.riskPct / 100, drop = px * (1 - st.level / price);   // same % room to the stop at any price
+    const byRisk = Math.floor(risk / drop), byStock = Math.floor(S.total * S.maxStockPct / 100 / px);
+    let held = 0, haveAmts = true;
+    for (const [sym, h] of Object.entries(PF)) { const c = SNAP.companies.find(x => x.symbol === sym); if (c && c.sector === b.sector && sym !== b.symbol) { if (h.amount) held += h.amount; else haveAmts = false; } }
+    const room = S.total * S.maxSectorPct / 100 - held, bySector = Math.max(0, Math.floor(room / px));
+    const n = Math.max(0, Math.min(byRisk, byStock, bySector));
+    const why = n === byRisk ? `a fall to the stop-loss would cost about ₹${inr(n * drop)}, within the ₹${inr(risk)} you would accept losing`
+      : n === byStock ? `that keeps this stock to ${num(S.maxStockPct, 0)}% of your ₹${inr(S.total)}` : `your ${esc(b.sector)} holdings would otherwise pass ${num(S.maxSectorPct, 0)}% of your total`;
+    return {n, why, haveAmts, cost: n * px};
+  };
+  if (['Watchlist', 'Avoid'].includes(b.score.verdict)) return {html: `<p class="zr">0 shares</p><p>The verdict is ${esc(b.score.verdict)}, so the rule suggests not buying now.</p>`, rule};
+  if (z.where === 'above') {
+    const later = calc(z.high);
+    return {html: `<p class="zr">0 shares now</p><p>The price is above the entry zone. If it comes down to about ₹${inr(z.high)}, the rule would suggest about <b>${later.n} shares</b> (about ₹${inr(later.cost)}), because ${later.why}.</p>`, rule};
+  }
+  const now = calc(price);
+  const flag = b.forensic && b.forensic.flags.length, noZone = z.status !== 'ok';
+  const n = flag ? Math.floor(now.n / 2) : now.n;
+  return {html: `<p class="zr">${n} shares <span class="small">(about ₹${inr(n * price)})</span></p><p>Because ${now.why}.${flag ? ` Halved from ${now.n} because a red flag fired (${esc(b.forensic.flags.map(f => f.check.toLowerCase()).join(', '))}).` : ''}${noZone ? ' There is no entry zone for this stock, so the count rests on the stop-loss and your limits only.' : ''}${now.haveAmts ? '' : ' Some of your holdings in this sector have no ₹ amount, so the sector limit could not be checked fully.'}</p>`,
+    rule: rule + ' When a red flag fires, the count is halved.'};
+}
+
+function sizingBox(b) {
+  const s = sizing(b);
+  return `<div class="zonebox size"><b>How many shares?</b>${s.html}<details class="tip"><summary aria-label="How the share count is worked out">?</summary><div>${esc(s.rule)}</div></details></div>`;
+}
+
+function settingsPanel() {
+  const S = SETTINGS;
+  return `<section class="panel"><h3>Sizing settings</h3><p class="lede">Used for the "How many shares?" box on each card. Saved only in this browser on this PC.</p>
+    <div class="setgrid">
+      <label>Total amount you invest in shares (₹)<input type="number" min="0" step="1000" data-set="total" value="${S.total ?? ''}" placeholder="e.g. 500000"></label>
+      <label>Most you'd accept losing on one stock (% of total)<input type="number" min="0.1" max="10" step="0.1" data-set="riskPct" value="${S.riskPct}"></label>
+      <label>Most in one stock (% of total)<input type="number" min="1" max="100" step="1" data-set="maxStockPct" value="${S.maxStockPct}"></label>
+      <label>Most in one sector (% of total)<input type="number" min="5" max="100" step="1" data-set="maxSectorPct" value="${S.maxSectorPct}"></label>
+    </div></section>`;
+}
+
 const PALETTE = ['#1b365d','#2f6f9f','#5b9bd5','#1f7a4d','#6fb38a','#9a6200','#d9a441','#7a5195','#b42b2b','#5a6678','#a3b3c6','#3d8b8b'];
 function renderPortfolio() {
   const cs = SNAP.companies, held = cs.filter(c => PF[c.symbol]);
@@ -458,7 +612,7 @@ function renderPortfolio() {
     <section class="panel"><h3>Your holdings</h3><p class="lede">${held.length < 5 ? 'Tick at least 5 for a useful sector check.' : held.length > 10 ? 'More than 10 picked; the check still works.' : held.length + ' picked.'}</p>
       <div class="pgrid">${cs.slice().sort((a, b) => a.name.localeCompare(b.name)).map(c => `<label class="prow"><input type="checkbox" data-pf="${esc(c.symbol)}" ${PF[c.symbol] ? 'checked' : ''} aria-label="I hold ${esc(c.name)}">
         <span><b>${esc(c.name)}</b><br><span class="small">${esc(c.sector)} · ${num(c.score.total, 0)}/100</span></span>
-        <input type="number" min="0" step="1000" inputmode="numeric" placeholder="₹ amount" data-amt="${esc(c.symbol)}" value="${PF[c.symbol]?.amount ?? ''}" ${PF[c.symbol] ? '' : 'disabled'} aria-label="₹ invested in ${esc(c.name)}"></label>`).join('')}</div></section>`;
+        <input type="number" min="0" step="1000" inputmode="numeric" placeholder="₹ amount" data-amt="${esc(c.symbol)}" value="${PF[c.symbol]?.amount ?? ''}" ${PF[c.symbol] ? '' : 'disabled'} aria-label="₹ invested in ${esc(c.name)}"></label>`).join('')}</div></section>${settingsPanel()}`;
 }
 function setView(v) {
   view = v;
@@ -472,7 +626,9 @@ function setView(v) {
 function renderDetail(b) {
   const sc = b.score, f = b.financials, v = b.valuation, pr = b.price, w = b.why_consider || {sentences: [b.headline], key_risk: ''};
   const pe = (sub(b, 'peg') || sub(b, 'pe_rel') || {inputs: {}}).inputs.pe_ttm;
-  const peers = b.peers.rows.map(p => `<tr class="${p.is_self ? 'self' : ''}"><td>${esc(p.name)}</td><td>${num(p.pe)}</td><td>${inr(p.market_cap_cr)}</td><td>${num(p.net_margin_qtr_pct)}%</td>${b.is_bfsi ? `<td>${p.roe_pct == null ? '—' : num(p.roe_pct, 1) + '%'}</td><td>${p.pb == null ? '—' : num(p.pb, 2) + 'x'}</td>` : `<td>${p.roce_pct == null ? '—' : num(p.roce_pct, 0) + '%'}</td>`}</tr>`).join('');
+  const others = b.peers.rows.filter(p => !p.is_self);
+  const showRoe = others.some(p => p.roe_pct != null), showPb = others.some(p => p.pb != null);   // a column the peers leave blank is hidden
+  const peers = b.peers.rows.map(p => `<tr class="${p.is_self ? 'self' : ''}"><td>${esc(p.name)}</td><td>${num(p.pe)}</td><td>${inr(p.market_cap_cr)}</td><td>${num(p.net_margin_qtr_pct)}%</td>${b.is_bfsi ? `${showRoe ? `<td>${p.roe_pct == null ? '—' : num(p.roe_pct, 1) + '%'}</td>` : ''}${showPb ? `<td>${p.pb == null ? '—' : num(p.pb, 2) + 'x'}</td>` : ''}` : `<td>${p.roce_pct == null ? '—' : num(p.roce_pct, 0) + '%'}</td>`}</tr>`).join('');
   const scen = v.status === 'ok' ? `<div class="scroll"><table><thead><tr><th>Scenario</th>${b.is_bfsi ? '<th>Target P/E</th><th>Profit growth</th><th>Target P/B</th><th>P/E route</th><th>P/B route</th>' : '<th>Growth yrs 1-5</th><th>Discount rate</th><th>Terminal growth</th>'}<th>Value / share</th><th>vs price</th></tr></thead><tbody>
     ${['bear','base','bull'].map(k => { const s = v.scenarios[k]; return `<tr><td>${k[0].toUpperCase() + k.slice(1)}</td>${b.is_bfsi ? `<td>${num(s.target_pe, 1)}x</td><td>${num(s.eps_growth_pct)}%</td><td>${num(s.target_pb, 2)}x</td><td>₹${inr(s.value_pe_route)}</td><td>₹${inr(s.value_pb_route)}</td>` : `<td>${num(s.stage1_growth_pct)}%</td><td>${num(s.discount_rate_pct)}%</td><td>${num(s.terminal_growth_pct)}%</td>`}<td>₹${inr(s.fair_value_per_share)}</td><td>${s.upside_pct > 0 ? '+' : ''}${num(s.upside_pct, 0)}%</td></tr>`; }).join('')}
     </tbody></table></div>` : '';
@@ -485,11 +641,12 @@ function renderDetail(b) {
   const notFree = (f.not_in_free_feed || []).filter(Boolean);
   $('detail').innerHTML = `
     <button class="back" type="button" id="backBtn">← All companies</button>
+    ${howToRead()}
 
     <section class="panel"><div class="verdict">${gauge(sc.total, 168)}<div>
       <div class="small">${esc(b.symbol)} · ${esc(b.sector)} · ${esc(tierTab(b) || b.size_band)}${b.is_bfsi ? ' · Bank rubric' : ''}</div>
       <h2>${esc(b.name)}</h2>
-      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px"><span class="badge ${VCLS[sc.verdict] || 's-na'}" style="font-size:15px;padding:5px 14px">${esc(sc.verdict)}</span>${b.lens ? `<a class="badge lensbadge" href="#lens-${esc(b.symbol)}" style="text-decoration:none">${esc(b.lens.badge)}</a>` : ''}</div>
+      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px"><span class="badge ${VCLS[sc.verdict] || 's-na'}" style="font-size:15px;padding:5px 14px">${esc(sc.verdict)}</span>${b.lens ? `<a class="badge lensbadge" title="${esc(BADGE_PLAIN.lens)}" href="#lens-${esc(b.symbol)}" style="text-decoration:none">${esc(b.lens.badge)}</a>` : ''}</div>
       ${sc.guardrail && sc.guardrail.applied ? `<div class="sigbox guard"><span class="badge s-hold">Capped at Hold</span><span>${esc(sc.guardrail.text)} ${esc(sc.guardrail.detail)}</span>
         <details class="tip"><summary aria-label="How the guardrail works">?</summary><div>${esc(sc.guardrail.rule)}</div></details></div>` : ''}
       <div class="facts"><span>Price <b>₹${inr(pr.price)}</b></span><span>P/E <b>${num(pe)}</b></span><span>52-week <b>₹${inr(pr.low_52w)} – ₹${inr(pr.high_52w)}</b></span></div>
@@ -510,7 +667,7 @@ function renderDetail(b) {
     ${b.lens ? `<div id="lens-${esc(b.symbol)}">${lensPanel(b.lens)}</div>` : ''}
 
     <section class="panel"><h3>Five-pillar snapshot</h3><p class="lede">How the 100 points split across the five pillars.</p>
-      <div class="two"><div>${radar(sc)}</div><div>${pillarBars(sc)}<p class="note" style="margin-top:14px">Green is 70% or more of a pillar's points, amber 40 to 69%, red below 40%.</p></div></div></section>
+      <div class="two"><div>${radar(sc)}</div><div>${pillarBars(sc)}${pillarPlain(sc)}<p class="note" style="margin-top:14px">Green is 70% or more of a pillar's points, amber 40 to 69%, red below 40%.</p></div></div></section>
 
     <section class="panel"><h3>What the ratios mean for you</h3><p class="lede">Each key number in everyday words. Tap ? for a one-line definition.</p>
       <div class="rgrid">${(b.ratio_cards || []).map(ratioCard).join('')}</div></section>
@@ -525,9 +682,10 @@ function renderDetail(b) {
       ${outlookBar(b)}
       <div class="two" style="align-items:start;margin-top:16px"><div><b>Catalysts</b><ul class="tight">${b.outlook.catalysts.map(x => `<li>${esc(x)}</li>`).join('') || '<li>None triggered by the rules</li>'}</ul></div>
       <div><b>Risks</b><ul class="tight">${b.outlook.risks.map(x => `<li>${esc(x)}</li>`).join('') || '<li>None triggered by the rules</li>'}</ul></div></div></section>
+    ${forwardSection(b)}
 
-    <section class="panel"><h3>Against its peers</h3><p class="lede">${b.conglomerate ? 'For reference only: this group is valued against its own history, not these peers.' : `Peer median P/E ${num(b.peers.peer_median_pe)}.`}</p>
-      <div class="scroll"><table><thead><tr><th>Company</th><th>P/E</th><th>Market cap ₹Cr</th><th>Net margin (latest quarter)</th>${b.is_bfsi ? '<th>ROE</th><th>P/B</th>' : '<th>ROCE</th>'}</tr></thead><tbody>${peers}</tbody></table></div></section>
+    <section class="panel"><h3>Against its peers</h3><p class="lede">${b.conglomerate ? 'For reference only: this group is valued against its own history, not these peers.' : `Peer median P/E ${num(b.peers.peer_median_pe)}: the ${esc(b.peers.peer_median_note)}.`}${b.is_bfsi && !(showRoe && showPb) ? ' Peer ROE and P/B are not in this data feed, so those columns are left out; on your PC they come from Yahoo.' : ''}</p>
+      <div class="scroll"><table><thead><tr><th>Company</th><th>P/E</th><th>Market cap ₹Cr</th><th>Net margin (latest quarter)</th>${b.is_bfsi ? (showRoe ? '<th>ROE</th>' : '') + (showPb ? '<th>P/B</th>' : '') : '<th>ROCE</th>'}</tr></thead><tbody>${peers}</tbody></table></div></section>
 
     <details class="panel audit"><summary>Deep-Dive Audit &amp; Formulas</summary>
       <h4>Every input, formula and point</h4><p class="note">${esc(sc.total_formula)}. A sub-metric marked Data Unavailable is left out and its pillar is scaled up proportionally.</p>
@@ -550,6 +708,7 @@ function renderDetail(b) {
       ${b.data_warnings && b.data_warnings.length ? `<h4>Data notes</h4><ul class="tight">${b.data_warnings.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
     </details>`;
   $('backBtn').addEventListener('click', () => { location.hash = ''; });
+  const hw = $('howtoOk'); if (hw) hw.addEventListener('click', () => { try { localStorage.setItem('ea-howto-seen', '1'); } catch (_) {} $('howto').remove(); });
   if ($('memoBtn')) $('memoBtn').addEventListener('click', () => saveFile(`memos/${b.symbol}-memo.pdf`, `${b.symbol} research memo.pdf`, () => printMemo(b)));
   if ($('pptBtn')) $('pptBtn').addEventListener('click', () => saveFile(`decks/${b.symbol}.pptx`, `${b.symbol} advisory.pptx`));
   if ($('refreshBtn')) $('refreshBtn').addEventListener('click', () => refreshStock(b.symbol));
@@ -658,6 +817,81 @@ const LEARN = [
   ]},
 ];
 
+// ------------------------------------------------------------------ teaching layer
+const PILLAR_PLAIN = {
+  financial: 'Is the shop strong? Good profit on the money put in, not too many loans, and profit that arrives as real cash.',
+  growth: 'Is the shop growing? Sales and profit rising each year, and keeping more from every ₹100 of sales.',
+  valuation: 'Is the price fair? How many years of profit you pay for, compared with similar shops and with its growth.',
+  moat: 'Is it hard to copy? Keeps more per ₹100 than rivals, spends on its future, and the owners stay invested.',
+  momentum: 'Is the price trend healthy? Above its usual average and doing better than the market lately.'};
+const BADGE_PLAIN = {
+  red: 'Red flag: one of four warning checks fired (pledged shares, cash from the business negative two years running, a sudden jump in debt, or profit that is not arriving as cash).',
+  lens: 'Group lens: a group with very different businesses, so it is compared with its own price history rather than one kind of rival.'};
+function pillarPlain(score) {
+  return `<ul class="pplain">${score.pillars.map(p => `<li><b>${esc(SHORT[p.key])} ${p.score == null ? 'n/a' : num(p.score, 0)}/${p.max}:</b> ${esc(PILLAR_PLAIN[p.key] || '')}</li>`).join('')}</ul>`;
+}
+function howToRead() {
+  try { if (localStorage.getItem('ea-howto-seen')) return ''; } catch (_) {}
+  return `<section class="panel howto" id="howto"><h3>How to read this card</h3>
+    <ol class="tight"><li><b>The verdict at the top</b> is the app's stance, from the score out of 100.</li>
+      <li><b>Why consider this equity</b> says in two or three sentences what is good, what holds it back, and one risk.</li>
+      <li><b>The five pillars</b> show where the points came from: health, growth, price, moat and trend.</li>
+      <li><b>The ratio cards</b> turn each number into rupees and plain words. Tap <b>?</b> on any card for a one-line meaning.</li>
+      <li><b>What could happen next</b> shows careful, middle and hopeful paths, the entry price zone, a stop-loss level and how many shares the sizing rule suggests.</li>
+      <li><b>Deep-Dive Audit</b> at the bottom has every formula and raw number, for checking.</li></ol>
+    <button type="button" id="howtoOk">Got it</button> <span class="small">The Learn tab has short lessons with quizzes.</span></section>`;
+}
+
+const LESSONS = [
+  {t: 'Basics of shares', intro: 'Buying a share means owning a tiny slice of a business. Think of the company as a shop: you are buying a piece of the shop and of its future profit.',
+   ids: ['mcap', 'pe', 'cr', 'tiers'],
+   live: b => `Live example: ${b.name} costs ₹${inr(b.price.price)} a share. ${(() => { const s = sub(b, 'pe_rel') || sub(b, 'peg'); return s && s.inputs && s.inputs.pe_ttm ? `At a P/E of ${num(s.inputs.pe_ttm, 0)}, you pay about ${num(s.inputs.pe_ttm, 0)} years of today's profit.` : ''; })()}`,
+   quiz: [{q: 'A shop is split into 100 shares of ₹1,000 each. What is the whole shop worth at that price?', a: ['₹1,000', '₹1,00,000', '₹10,000'], ok: 1, why: '100 × ₹1,000 = ₹1,00,000. That is its market cap.'},
+          {q: 'A P/E of 20 means…', a: ['you pay about 20 years of today\'s profit', 'the price rises 20% a year', 'the company has 20 rivals'], ok: 0, why: 'P/E is price divided by one year of profit per share.'}]},
+  {t: 'Reading the five pillars', intro: 'The score is a report card out of 100 in five subjects. The verdict is a one-line summary of that report card.',
+   ids: ['score', 'pillars', 'verdict', 'missing'],
+   live: b => `Live example: ${b.name} scores ${num(b.score.total, 0)}/100 (${b.score.verdict}). Its strongest pillar is ${(() => { const p = b.score.pillars.filter(x => x.score != null).sort((x, y) => y.score / y.max - x.score / x.max)[0]; return p ? SHORT[p.key] + ' ' + num(p.score, 0) + '/' + p.max : 'n/a'; })()}.`,
+   quiz: [{q: 'A stock scores 70 out of 100. What is the verdict?', a: ['Hold', 'Accumulate', 'Strong Accumulate'], ok: 1, why: '65 to 79 is Accumulate.'},
+          {q: 'The free data has no number for one test. What does the app do?', a: ['Gives it zero', 'Guesses it', 'Leaves the test out and marks it Data Unavailable'], ok: 2, why: 'Missing tests are left out, never guessed and never given zero.'}]},
+  {t: 'Is the price fair?', intro: 'A great business can still be a poor buy if you pay too much. The app compares the price with similar companies, with growth, and with its own value sums.',
+   ids: ['perel', 'peg', 'pb', 'scen', 'guard', 'zone'],
+   live: b => { const z = b.entry_zone || {}; return `Live example: ${b.name}. ${z.line || ''}`; },
+   quiz: [{q: 'Similar shops sell for 15 years of profit and this one asks 30. Its P/E vs peers is…', a: ['0.5, cheap', '2.0, expensive', '1.0, the same'], ok: 1, why: '30 ÷ 15 = 2: it costs twice as much as its peers per rupee of profit.'},
+          {q: 'A stock scores 85, but its middle-case value is 20% below today\'s price. What does the app show?', a: ['Strong Accumulate', 'Capped at Hold', 'Avoid'], ok: 1, why: 'The guardrail caps the stance at Hold when the middle value is more than 15% below the price.'}]},
+  {t: 'Risk and stop-loss', intro: 'Every share can fall. Knowing in advance where you would get out, and how much you can lose, keeps one mistake small.',
+   ids: ['de', 'cfo', 'red', 'stop', 'band'],
+   live: b => { const s = b.stop_loss || {}; return `Live example: ${b.name}. ${s.line || 'No stop-loss level.'}`; },
+   quiz: [{q: 'A company reports ₹100 profit but collected only ₹50 in cash. Is that a warning?', a: ['Yes, cash backing of 0.5 is below 0.6', 'No, profit is what matters', 'Only for banks'], ok: 0, why: 'Profit that does not arrive as cash is one of the four red-flag checks.'},
+          {q: 'What is a stop-loss for?', a: ['To guarantee a profit', 'To decide in advance where you sell to keep a loss small', 'To buy more when the price falls'], ok: 1, why: 'It limits a loss; it never guarantees anything.'}]},
+  {t: 'Building a portfolio', intro: 'Do not put all your eggs in one basket. Spread money over several companies and sectors, and size each one so a single fall cannot hurt too much.',
+   ids: ['size', 'conc'],
+   live: () => SETTINGS.total ? `Your settings: ₹${inr(SETTINGS.total)} in total, at most ${num(SETTINGS.riskPct, 1)}% (₹${inr(SETTINGS.total * SETTINGS.riskPct / 100)}) accepted loss on one stock.` : 'Add your total amount under My Portfolio → Sizing settings to see your own numbers.',
+   quiz: [{q: 'Half of your money is in three IT companies. What does My Portfolio say?', a: ['All fine', 'A concentration warning: one sector is above 35%', 'Sell everything'], ok: 1, why: 'One sector above 35%, or the top two above 60%, gets a warning.'},
+          {q: 'You would accept losing ₹5,000 on one stock, and the stop-loss is ₹100 below the price. How many shares does the rule suggest?', a: ['5', '50', '500'], ok: 1, why: '₹5,000 ÷ ₹100 a share = 50 shares, before the 10% stock and 35% sector limits.'}]},
+];
+const EXTRA_LEARN = [
+  ['zone', 'Entry price zone', 'A price range where the model thinks buying makes sense: from the careful value (or the 200-day average, whichever is higher) up to the middle value less a 10% cushion. Above the zone, the model says wait.', 'Deciding before you go shopping: "I will buy this sofa between ₹30,000 and ₹35,000."', b => (b.entry_zone || {}).line || ''],
+  ['stop', 'Stop-loss level', 'A price set in advance where you would sell to keep a loss small: 1.5 times one month\'s normal swing below the price, or just under the 200-day average if that is closer.', 'Deciding before a trip that you will turn back if the road is closed, instead of deciding in the traffic.', b => (b.stop_loss || {}).line || ''],
+  ['band', 'Normal swings band', 'The shaded area on the price chart: how far the price usually moves up or down over that time, from the past year. About 2 out of 3 outcomes fall inside it if the past repeats. It is not a promise.', 'A weather forecast saying "between 18 and 26 degrees".', b => (b.projection || {}).volatility_pct ? `${b.name}: moves about ${num(b.projection.volatility_pct, 0)}% up or down in a normal year.` : ''],
+  ['size', 'How many shares', 'The most you would accept losing on one stock, divided by the drop from the buying price to the stop-loss, with limits of 10% of your money in one stock and 35% in one sector. Halved when a red flag fires.', '', null],
+  ['conc', 'Concentration', 'How much of your money sits in one sector. Above 35% in one, or 60% in the top two, the portfolio leans on too few businesses.', 'A shop that sells only umbrellas does badly in a dry year.', null],
+];
+function lessonsHtml(pick) {
+  const byId = {}; LEARN.forEach(sec => sec.items.forEach(it => byId[it[0]] = it)); EXTRA_LEARN.forEach(it => byId[it[0]] = it);
+  const L = LESSONS[LESSON] || LESSONS[0];
+  const card = id => { const it = byId[id]; if (!it) return ''; const [, t, plain, ex, own] = it; let mine = ''; try { mine = own ? own(pick) : ''; } catch (_) {}
+    return `<div class="learn-card"><h4>${esc(t)}</h4><p>${esc(plain)}</p>${ex ? `<p class="ex">Example: ${esc(ex)}</p>` : ''}${mine ? `<p class="mine">${esc(mine)}</p>` : ''}</div>`; };
+  let live = ''; try { live = L.live(pick); } catch (_) {}
+  return `<section class="panel"><div class="lsteps">${LESSONS.map((x, i) => `<button type="button" data-lesson="${i}" aria-pressed="${i === LESSON}">${i + 1}. ${esc(x.t)}</button>`).join('')}</div></section>
+    <section class="panel"><h3>Lesson ${LESSON + 1}: ${esc(L.t)}</h3><p class="lede">${esc(L.intro)}</p>
+      <div class="learn-grid">${L.ids.map(card).join('')}</div>
+      ${live ? `<p class="mine live">${esc(live)}</p>` : ''}
+      <h4 style="margin-top:16px">Quick check</h4>${L.quiz.map((q, qi) => `<div class="quiz" data-q="${qi}"><p><b>${qi + 1}. ${esc(q.q)}</b></p>
+        <div class="qopts">${q.a.map((a, ai) => `<button type="button" data-qa="${qi}:${ai}">${esc(a)}</button>`).join('')}</div><p class="qres" aria-live="polite"></p></div>`).join('')}
+      <div class="row" style="gap:8px;margin-top:10px">${LESSON > 0 ? '<button type="button" data-lesson-step="-1">← Previous lesson</button>' : ''}${LESSON < LESSONS.length - 1 ? '<button type="button" data-lesson-step="1">Next lesson →</button>' : ''}</div></section>`;
+}
+let LESSON = 0;
+
 function renderLearn() {
   const cs = SNAP.companies;
   const pick = cs.find(c => c.symbol === $('learn').dataset.s) || cs[0];
@@ -670,12 +904,25 @@ function renderLearn() {
       <span style="margin-left:auto" class="acts">${SERVED()
         ? `<a href="/api/learn-deck" download>Plain-words deck (PowerPoint)</a><a href="/api/learn-deck?show=1" download>Slide show</a>`
         : `<button type="button" id="learnDeckBtn">Plain-words deck (PowerPoint)</button>`}<span id="learnMsg" class="small"></span></span></div></section>
-    ${LEARN.map(sec => `<section class="panel"><h3>${esc(sec.g)}</h3><div class="learn-grid">${sec.items.map(([id, t, plain, ex, own]) => {
+    ${lessonsHtml(pick)}
+    <h3 style="margin:22px 0 8px">Every term, A to Z</h3>
+    ${[...LEARN, {g: 'Buying, risk and portfolio', items: EXTRA_LEARN}].map(sec => `<section class="panel"><h3>${esc(sec.g)}</h3><div class="learn-grid">${sec.items.map(([id, t, plain, ex, own]) => {
       let mine = ''; try { mine = own ? own(pick) : ''; } catch (e) { mine = ''; }
       return `<div class="learn-card" id="learn-${id}"><h4>${esc(t)}</h4><p>${esc(plain)}</p>${ex ? `<p class="ex">Example: ${esc(ex)}</p>` : ''}${mine ? `<p class="mine">${esc(mine)}</p>` : ''}</div>`;
     }).join('')}</div></section>`).join('')}
     <p class="note">This guide explains how the app's research scores work. It is not investment advice.</p>`;
   $('learnPick').addEventListener('change', e => { $('learn').dataset.s = e.target.value; renderLearn(); });
+  $('learn').onclick = e => {
+    const l = e.target.closest('[data-lesson]'), st = e.target.closest('[data-lesson-step]'), qa = e.target.closest('[data-qa]');
+    if (l) { LESSON = Number(l.dataset.lesson); renderLearn(); }
+    else if (st) { LESSON = Math.max(0, Math.min(LESSONS.length - 1, LESSON + Number(st.dataset.lessonStep))); renderLearn(); }
+    else if (qa) {
+      const [qi, ai] = qa.dataset.qa.split(':').map(Number), q = LESSONS[LESSON].quiz[qi], box = qa.closest('.quiz');
+      box.querySelectorAll('[data-qa]').forEach(b => { b.disabled = true; b.classList.toggle('right', Number(b.dataset.qa.split(':')[1]) === q.ok); });
+      if (ai !== q.ok) qa.classList.add('wrong');
+      box.querySelector('.qres').textContent = (ai === q.ok ? 'Right. ' : 'Not quite. ') + q.why;
+    }
+  };
   const btn = $('learnDeckBtn');
   if (btn) btn.addEventListener('click', () => saveFile('learn/advisor-in-plain-words.pptx', 'advisor-in-plain-words.pptx', null, $('learnMsg')));
 }
@@ -688,7 +935,7 @@ function route() {
   $('home').style.display = b ? 'none' : '';
   $('detail').style.display = b ? 'block' : 'none';
   if (b) {
-    if ($('detail').dataset.s !== b.symbol) { renderDetail(b); $('detail').dataset.s = b.symbol; }
+    if ($('detail').dataset.s !== b.symbol) { renderDetail(b); $('detail').dataset.s = b.symbol; loadNews(b.symbol); }
     if (lens) $('lens-' + b.symbol)?.scrollIntoView({behavior: 'smooth'});
   } else { $('detail').dataset.s = ''; renderHome(); }
 }
@@ -753,6 +1000,7 @@ $('vLearn').addEventListener('click', () => { if (location.hash) history.replace
 $('vPortfolio').addEventListener('click', () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); setView('portfolio'); });
 $('portfolio').addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.set) { const v = Number(t.value); SETTINGS[t.dataset.set] = t.dataset.set === 'total' ? (v > 0 ? v : null) : (v > 0 ? v : SETTINGS[t.dataset.set]); saveSettings(); $('detail').dataset.s = ''; return; }
   if (t.dataset.pf) { if (t.checked) PF[t.dataset.pf] = {amount: null}; else delete PF[t.dataset.pf]; savePF(); renderPortfolio(); }
   if (t.dataset.amt && PF[t.dataset.amt]) { const v = Number(t.value); PF[t.dataset.amt].amount = v > 0 ? v : null; savePF(); renderPortfolio(); }
 });

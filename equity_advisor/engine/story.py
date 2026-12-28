@@ -102,12 +102,12 @@ def ratio_cards(c: CompanyData, score: Dict[str, Any]) -> List[Dict[str, Any]]:
         roe = _val(subs, "roe")
         card("roe", "Return on equity", roe, "%", _status(subs, "roe"),
              f"Earns {_rupees(roe)} a year for every ₹100 of shareholders' money" if roe is not None else "",
-             "ROE: yearly profit divided by the shareholders' money in the bank. Higher means the bank uses your capital well.",
+             "Return on equity: think of the bank as a shop. For every ₹100 the owners put in, this is the profit it makes in a year.",
              "roe")
         roa = _val(subs, "roa")
         card("roa", "Return on assets", roa, "%", _status(subs, "roa"),
              f"Earns {_rupees(roa)} for every ₹100 of loans and investments it holds" if roa is not None else "",
-             "ROA: yearly profit divided by everything the bank owns. For banks, 1.5% or more is strong.",
+             "Return on assets: profit for every ₹100 of loans and investments the bank holds. For a bank, ₹1.50 or more is strong.",
              "roa")
         g = _val(subs, "asset_quality")
         card("gnpa", "Bad loans (Gross NPA)", g, "%", _status(subs, "asset_quality"),
@@ -119,7 +119,7 @@ def ratio_cards(c: CompanyData, score: Dict[str, Any]) -> List[Dict[str, Any]]:
         roce = _val(subs, "roce")
         card("roce", "Return on capital (ROCE)", roce, "%", _status(subs, "roce"),
              f"Earns {_rupees(roce)} for every ₹100 invested in the business" if roce is not None else "",
-             "ROCE: operating profit divided by all the money (shareholders' plus borrowed) the business uses. 20% or more is excellent.",
+             "Return on capital: think of the company as a shop. For every ₹100 put into it, owners' money plus loans, this is the yearly profit before interest and tax. ₹20 or more is excellent.",
              "roce")
         de = _val(subs, "de")
         if c.utility:
@@ -133,12 +133,12 @@ def ratio_cards(c: CompanyData, score: Dict[str, Any]) -> List[Dict[str, Any]]:
         else:
             card("de", "Debt to equity", de, "x", _status(subs, "de"),
                  f"Owes {_rupees(de * 100)} of debt for every ₹100 of shareholders' money" if de is not None else "",
-             "Debt/Equity: borrowings divided by shareholders' money. Below 0.25 is very safe; above 1 means debt is larger than equity.",
+             "Debt to own money: how many rupees are borrowed for every ₹1 of the owners' own money. Below 0.25 is very safe; above 1 means more loans than own money.",
              "de")
         cp = _val(subs, "cfo_pat")
         card("cash_quality", "Cash flow quality", cp, "x", _status(subs, "cfo_pat"),
              f"Turned {_rupees(cp * 100)} of cash out of every ₹100 of reported profit over 3 years" if cp is not None else "",
-             "Cash from operations divided by reported profit over 3 years. 1.0 or more means profits are backed by real cash.",
+             "Does the profit arrive as real cash? Cash actually collected from the business divided by profit on paper, over 3 years. 1.0 or more means every ₹1 of profit came in as ₹1 of cash.",
              "cfo_pat")
 
     rel_sub = subs.get("pe_rel")
@@ -151,7 +151,7 @@ def ratio_cards(c: CompanyData, score: Dict[str, Any]) -> List[Dict[str, Any]]:
     else:
         line = ""
     card("pe_rel", "P/E vs peers" if not c.conglomerate else "P/E vs own history", rel, "x", _status(subs, "pe_rel"),
-         line, "P/E: share price divided by yearly profit per share. Comparing it with " + vs +
+         line, "P/E: how many years of today's profit you pay for when you buy a share. Comparing it with " + vs +
          " shows whether you are paying more or less than usual.", "pe_rel")
 
     peg = _val(subs, "peg")
@@ -162,7 +162,7 @@ def ratio_cards(c: CompanyData, score: Dict[str, Any]) -> List[Dict[str, Any]]:
     else:
         pl = ""
     card("peg", "PEG ratio", peg, "x", _status(subs, "peg"), pl,
-         "PEG: P/E divided by yearly profit growth. It asks whether the price is fair for how fast profits grow.", "peg")
+         "Price for the growth: the P/E (years of profit you pay for) divided by how fast profit per share grows each year. Around 1 or less is fair.", "peg")
 
     if c.is_bfsi:
         _bank_margin_card(c, card)
@@ -178,7 +178,7 @@ def ratio_cards(c: CompanyData, score: Dict[str, Any]) -> List[Dict[str, Any]]:
         num = a.operating_profit[-1]
         if num is not None:
             m = num / a.sales[-1] * 100
-    label = "Operating margin"
+    label = "Operating margin (latest year)"
     me = _val(subs, "margin_exp")
     trend = ""
     if me is not None:
@@ -186,14 +186,14 @@ def ratio_cards(c: CompanyData, score: Dict[str, Any]) -> List[Dict[str, Any]]:
     card("margin", label, round(m, 2) if m is not None else None, "%", _status(subs, "margin_exp"),
          (f"Keeps {_rupees(m)} as {'profit' if c.is_bfsi else 'operating profit'} from every ₹100 of "
           f"{'revenue' if c.is_bfsi else 'sales'}{trend}") if m is not None else "",
-         ("Net profit as a share of revenue" if c.is_bfsi else "Operating profit (before interest, depreciation and tax) as a share of sales") +
-         f", {a.years[-1] if a.years else ''}. The colour reflects the trend against its 3-year average.", "margin_exp")
+         ("Net profit as a share of revenue" if c.is_bfsi else "Money left from every ₹100 of sales after running costs, before interest, wear and tear of machines, and tax") +
+         f", {a.years[-1] if a.years else ''}. The colour shows whether this is rising or falling against its own 3-year average.", "margin_exp")
 
     pg = _val(subs, "pat_cagr")
     card("pat_cagr", "3-year profit growth", pg, "%", _status(subs, "pat_cagr"),
          (f"Profit grew {pg:.1f}% a year over the last 3 years" if pg >= 0 else
           f"Profit shrank {abs(pg):.1f}% a year over the last 3 years") if pg is not None else "",
-         "Compound annual growth of net profit over 3 fiscal years. 22% or more earns full marks.", "pat_cagr")
+         "How fast yearly profit grew, as an average yearly rate over the last 3 years. 22% or more earns full marks.", "pat_cagr")
     return cards
 
 

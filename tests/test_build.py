@@ -124,7 +124,7 @@ def test_learn_deck_and_slideshow(tmp_path):
     from pptx import Presentation
     pptx_path, ppsx_path = make_learn_deck(str(tmp_path))
     prs = Presentation(pptx_path)
-    assert len(prs.slides) == 12
+    assert len(prs.slides) == 13
     assert all(s.has_notes_slide and s.notes_slide.notes_text_frame.text for s in prs.slides)
     with zipfile.ZipFile(ppsx_path) as z:
         assert b"slideshow.main+xml" in z.read("[Content_Types].xml")

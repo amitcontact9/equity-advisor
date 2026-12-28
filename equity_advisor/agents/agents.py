@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from ..schema import CompanyData, BenchmarkData
-from ..engine import scoring, valuation, narrative, story, forensic
+from ..engine import scoring, valuation, narrative, story, forensic, projection
 from ..engine.indicators import safe_div, close_on_or_before, months_back
 from ..verifier import verify
 
@@ -181,6 +181,11 @@ class OrchestratorCIO:
             "why_consider": story.why_consider(c, score, outlook),
             "ratio_cards": story.ratio_cards(c, score),
             "lens": story.conglomerate_lens(c, score),
+            "scenario_lines": projection.scenario_lines(c, val),
+            "projection": projection.projection(c, val),
+            "entry_zone": projection.entry_zone(c, val),
+            "stop_loss": projection.stop_loss(c),
+            "analyst": c.analyst or {"status": "Not available in free feed"},
         }
         brief = {
             "symbol": c.symbol, "yahoo_ticker": c.yahoo_ticker, "name": c.name, "sector": c.sector,

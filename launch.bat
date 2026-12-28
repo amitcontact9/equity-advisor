@@ -45,7 +45,7 @@ if errorlevel 1 (
 :openit
 start "" http://127.0.0.1:8000
 
-rem 5. Once a day, refresh every stock in the background. The app shows the new data on the next reload.
-powershell -NoProfile -Command "if((Test-Path output\snapshot.json) -and ((Get-Item output\snapshot.json).LastWriteTime.Date -eq (Get-Date).Date) -and ((Get-Content output\snapshot.json -TotalCount 12 | Out-String) -notmatch 'screener-capture')){exit 0}else{exit 1}"
+rem 5. Once a day, refresh every stock in the background. The app shows progress and adds stocks as they finish.
+powershell -NoProfile -Command "if((Test-Path output\snapshot.json) -and ((Get-Item output\snapshot.json).LastWriteTime.Date -eq (Get-Date).Date) -and ((Get-Content output\snapshot.json -TotalCount 12 | Out-String) -notmatch 'screener-capture') -and ((Get-Content output\snapshot.json -TotalCount 12 | Out-String) -match 'complete.: true') -and ((Get-Content output\snapshot.json -TotalCount 12 | Out-String) -match '%APPVER%')){exit 0}else{exit 1}"
 if errorlevel 1 py cli.py build >> launch-log.txt 2>&1
 exit /b 0

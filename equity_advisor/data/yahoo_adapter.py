@@ -50,6 +50,16 @@ def _fy_label(iso: str) -> str:
     return datetime(y, m, 1).strftime("%b %Y")
 
 
+def analyst_from_info(info: Dict[str, Any], fetched_at: Optional[str]) -> Dict[str, Any]:
+    """Outside analysts' 12-month price targets as Yahoo reports them. Shown for comparison only."""
+    n = info.get("numberOfAnalystOpinions")
+    if not info.get("targetMeanPrice") or not n:
+        return {}
+    return {"mean": info.get("targetMeanPrice"), "low": info.get("targetLowPrice"), "high": info.get("targetHighPrice"),
+            "analysts": n, "consensus": (info.get("recommendationKey") or "").replace("_", " ") or None,
+            "source": "Yahoo Finance analyst consensus (12-month targets)", "fetched_at": fetched_at}
+
+
 class YahooAdapter(DataAdapter):
     name = "yahoo"
 
@@ -107,7 +117,8 @@ class YahooAdapter(DataAdapter):
         raw = {"info": {k: info.get(k) for k in (
             "longName", "currentPrice", "regularMarketPrice", "marketCap", "trailingPE", "fiftyTwoWeekHigh",
             "fiftyTwoWeekLow", "bookValue", "longBusinessSummary", "heldPercentInsiders", "sharesOutstanding",
-            "returnOnEquity", "priceToBook")},
+            "returnOnEquity", "priceToBook", "targetMeanPrice", "targetLowPrice", "targetHighPrice",
+            "numberOfAnalystOpinions", "recommendationKey")},
             "rows": rows, "closes": closes, "fetched_at": _now()}
         self.cache.put(key, raw)
         time.sleep(self.pause_s)
@@ -166,6 +177,7 @@ class YahooAdapter(DataAdapter):
             rnd_pct_sales=rnd)
         c.price_dates = [d for d, _ in raw["closes"]]
         c.price_close = [v for _, v in raw["closes"]]
+        c.analyst = analyst_from_info(info, raw.get("fetched_at"))
         c.conglomerate = bool(entry.get("conglomerate"))
         c.utility = bool(entry.get("utility"))
         if True:  # own PE history for every stock (conglomerate P/E test, bank valuation anchor)

@@ -4,6 +4,7 @@ Serves the advisory UI, the latest snapshot, and on-demand live analysis of any
 NSE symbol through the Yahoo adapter.
 """
 import json
+import re
 import os
 import sys
 
@@ -86,6 +87,20 @@ def build_status():
     """Progress of the background data build: scored X of Y, so the home screen can show it."""
     from equity_advisor.snapshot import read_status
     return JSONResponse(read_status(os.path.join(ROOT, "output")), headers=NO_CACHE)
+
+
+@app.get("/api/news/{symbol}")
+def news(symbol: str):
+    """Recent headlines from Google News' free RSS, tagged by a fixed word list; never part of the score."""
+    from equity_advisor.news import get_news
+    name = symbol
+    try:
+        with open(SNAP, encoding="utf-8") as fh:
+            name = next((c["name"] for c in json.load(fh)["companies"] if c["symbol"] == symbol.upper()), symbol)
+    except Exception:
+        pass
+    name = re.sub(r"\s+(Ltd|Limited)\.?$", "", name, flags=re.I)
+    return JSONResponse(get_news(symbol.upper(), name), headers=NO_CACHE)
 
 
 @app.get("/api/learn-deck")
