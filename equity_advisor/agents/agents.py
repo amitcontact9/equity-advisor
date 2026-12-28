@@ -186,6 +186,7 @@ class OrchestratorCIO:
             "entry_zone": projection.entry_zone(c, val),
             "stop_loss": projection.stop_loss(c),
             "analyst": c.analyst or {"status": "Not available in free feed"},
+            "events": c.events or {},
         }
         brief = {
             "symbol": c.symbol, "yahoo_ticker": c.yahoo_ticker, "name": c.name, "sector": c.sector,

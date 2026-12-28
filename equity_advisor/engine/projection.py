@@ -83,6 +83,11 @@ def scenario_lines(c: CompanyData, val: Dict[str, Any]) -> Dict[str, str]:
                   + f", and investors expect a {s['discount_rate_pct']:.0f}% yearly return on their money, so one share "
                   f"would be worth about {_rupees(s['fair_value_per_share'])} ({_pct(s['fair_value_per_share'], price)} "
                   f"from today's {_rupees(price)}).")
+    base = sc["base"]["fair_value_per_share"]
+    if base and price and not (FAR[0] < base / price < FAR[1]):
+        out["note"] = ("These sums are very far from the market price. For a group with big new businesses, or one spending "
+                       "heavily now for later, a cash-based sum misses much of what buyers are paying for, so do not read "
+                       "them as targets.")
     if val.get("reliability") == "low":
         out["note"] = ("This company turns little of its profit into spare cash, so this cash-based sum understates it. "
                        "Treat these values as a floor, not a target.")
@@ -95,6 +100,11 @@ def projection(c: CompanyData, val: Dict[str, Any]) -> Dict[str, Any]:
     closes = _closes(c)
     vol = annual_volatility(closes)
     usable = val.get("status") == "ok" and val.get("reliability") != "low"
+    far = False
+    if usable and price:
+        base = (val["scenarios"].get("base") or {}).get("fair_value_per_share")
+        far = not base or not (FAR[0] < base / price < FAR[1])
+        usable = not far
     rule = ("Each scenario's path closes the gap between today's price and that scenario's model value step by step "
             f"over {CONVERGE_MONTHS} months (price x (value / price) ^ (months / {CONVERGE_MONTHS})). The shaded band is "
             "the share's normal ups and downs: the middle path times e^(+/- yearly volatility x square root of years), "
@@ -121,13 +131,17 @@ def projection(c: CompanyData, val: Dict[str, Any]) -> Dict[str, Any]:
            "uses_model_values": usable,
            "note": ("Not a forecast. These are where the model's own values and the share's usual swings would put the "
                     "price if the assumptions held; news, results and the market can move it anywhere.")}
-    if not usable:
+    if far:
+        out["note"] = ("The model's middle value is too far from the market price to draw sensible paths, so only the "
+                       "share's normal ups and downs around today's price are shown. " + out["note"])
+        out["caution"] = "The model value is very far from today's price; the paths are left out rather than shown misleadingly."
+    elif not usable:
         out["note"] = ("The value model is not reliable for this company, so only the share's normal ups and downs around "
                        "today's price are shown. " + out["note"])
-    big = [k for k in ("bear", "base", "bull") if usable and val["scenarios"][k]["fair_value_per_share"]
+    big = [k for k in ("bear", "bull") if usable and val["scenarios"][k]["fair_value_per_share"]
            and not (0.33 < val["scenarios"][k]["fair_value_per_share"] / price < 3)]
     if big:
-        out["caution"] = "The model value is very far from today's price, so treat these paths with extra caution."
+        out["caution"] = "One of the model's cases is very far from today's price, so treat these paths with extra caution."
     return out
 
 

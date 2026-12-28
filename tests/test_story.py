@@ -210,3 +210,48 @@ def test_bank_margin_card_matches_peer_table():
 def test_bank_peer_table_has_roe_and_pb_for_the_stock():
     own = next(r for r in brief("ICICIBANK")["peers"]["rows"] if r["is_self"])
     assert own["roe_pct"] and own["pb"] == pytest.approx(1647 / 540, abs=0.01)
+
+
+def test_icici_entry_zone_and_stop_follow_the_stated_rules():
+    b = brief("ICICIBANK")
+    z, st, v = b["entry_zone"], b["stop_loss"], b["valuation"]["scenarios"]
+    assert z["high"] == pytest.approx(v["base"]["fair_value_per_share"] * 0.9, abs=0.2)
+    assert z["low"] == pytest.approx(max(v["bear"]["fair_value_per_share"], z["inputs"]["dma200"]), abs=0.2)
+    assert z["where"] == "above"
+    expect = max(st["inputs"]["volatility_stop"], st["inputs"]["dma_stop"] or 0)
+    assert st["level"] == pytest.approx(min(expect, b["price"]["price"] * 0.97), abs=0.2)
+
+
+def test_far_off_model_values_draw_no_paths_and_no_zone():
+    b = brief("RELIANCE")
+    assert b["projection"]["uses_model_values"] is False
+    assert b["entry_zone"]["status"] == "Not meaningful"
+    assert all("bear" not in p for p in b["projection"]["points"])
+
+
+def test_scenario_lines_quote_the_model_values():
+    b = brief("ICICIBANK")
+    for k in ("bear", "base", "bull"):
+        fv = b["valuation"]["scenarios"][k]["fair_value_per_share"]
+        assert f"₹{fv:,.0f}" in b["scenario_lines"][k]
+
+
+def test_analyst_targets_never_change_the_score():
+    from equity_advisor.data.yahoo_adapter import analyst_from_info
+    a = analyst_from_info({"targetMeanPrice": 2000, "targetLowPrice": 1500, "targetHighPrice": 2400,
+                           "numberOfAnalystOpinions": 30, "recommendationKey": "strong_buy"}, "2026-12-28T00:00:00Z")
+    assert a["mean"] == 2000 and a["consensus"] == "strong buy"
+    c = AD.get_company(UNI["ICICIBANK"])
+    s1 = OrchestratorCIO().analyse(c, AD.get_benchmark())["score"]["total"]
+    c.analyst = a
+    s2 = OrchestratorCIO().analyse(c, AD.get_benchmark())["score"]["total"]
+    assert s1 == s2
+
+
+def test_news_tags_and_parse():
+    from equity_advisor.news import parse_rss, tag
+    assert tag("BEL bags Rs 500 crore order") == "positive" and tag("Shares fall on probe") == "negative"
+    xml = """<rss><channel><item><title>BEL wins order - ET</title><source url="x">ET</source>
+      <pubDate>Sat, 27 Dec 2026 10:00:00 GMT</pubDate><link>https://news.example/a</link></item></channel></rss>"""
+    it = parse_rss(xml)[0]
+    assert it["title"] == "BEL wins order" and it["source"] == "ET" and it["tag"] == "positive"

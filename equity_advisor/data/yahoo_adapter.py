@@ -50,6 +50,20 @@ def _fy_label(iso: str) -> str:
     return datetime(y, m, 1).strftime("%b %Y")
 
 
+def events_from_info(info: Dict[str, Any]) -> Dict[str, Any]:
+    """Coming dates and the dividend yield, when Yahoo gives them."""
+    def day(ts):
+        try:
+            return datetime.fromtimestamp(int(ts), timezone.utc).date().isoformat() if ts else None
+        except Exception:
+            return None
+    dy = info.get("dividendYield")
+    out = {"next_results": day(info.get("earningsTimestampStart") or info.get("earningsTimestamp")),
+           "ex_dividend": day(info.get("exDividendDate")),
+           "dividend_yield_pct": (dy if dy and dy > 1 else dy * 100) if isinstance(dy, (int, float)) else None}
+    return {k: v for k, v in out.items() if v is not None}
+
+
 def analyst_from_info(info: Dict[str, Any], fetched_at: Optional[str]) -> Dict[str, Any]:
     """Outside analysts' 12-month price targets as Yahoo reports them. Shown for comparison only."""
     n = info.get("numberOfAnalystOpinions")
@@ -118,7 +132,8 @@ class YahooAdapter(DataAdapter):
             "longName", "currentPrice", "regularMarketPrice", "marketCap", "trailingPE", "fiftyTwoWeekHigh",
             "fiftyTwoWeekLow", "bookValue", "longBusinessSummary", "heldPercentInsiders", "sharesOutstanding",
             "returnOnEquity", "priceToBook", "targetMeanPrice", "targetLowPrice", "targetHighPrice",
-            "numberOfAnalystOpinions", "recommendationKey")},
+            "numberOfAnalystOpinions", "recommendationKey", "dividendYield", "exDividendDate",
+            "earningsTimestamp", "earningsTimestampStart")},
             "rows": rows, "closes": closes, "fetched_at": _now()}
         self.cache.put(key, raw)
         time.sleep(self.pause_s)
@@ -178,6 +193,7 @@ class YahooAdapter(DataAdapter):
         c.price_dates = [d for d, _ in raw["closes"]]
         c.price_close = [v for _, v in raw["closes"]]
         c.analyst = analyst_from_info(info, raw.get("fetched_at"))
+        c.events = events_from_info(info)
         c.conglomerate = bool(entry.get("conglomerate"))
         c.utility = bool(entry.get("utility"))
         if True:  # own PE history for every stock (conglomerate P/E test, bank valuation anchor)

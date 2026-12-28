@@ -91,6 +91,7 @@ class CompanyData:
     conglomerate: bool = False        # multi-business group: score valuation against its own history
     own_pe_median_5y: Num = None      # median of the company's own PE over ~5 years
     analyst: Dict[str, Any] = field(default_factory=dict)   # outside analysts' targets, shown beside ours, never scored
+    events: Dict[str, Any] = field(default_factory=dict)    # next results date, ex-dividend date, dividend yield
     own_pe_median_note: str = ""      # where that median came from
     segments: List[Dict[str, str]] = field(default_factory=list)   # [{"name","detail"}] sourced lines only
     segment_note: str = ""            # e.g. what the free feed does not show

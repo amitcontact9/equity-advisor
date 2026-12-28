@@ -181,6 +181,7 @@ details.tip.wide{margin-top:10px}
 .quiz{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.qopts{display:flex;flex-wrap:wrap;gap:8px}
 .qopts button.right{border-color:var(--good);color:var(--good)}.qopts button.wrong{border-color:var(--bad);color:var(--bad)}.qres{font-size:14px;margin:6px 0}
 .mine.live{margin-top:12px}
+.stance{margin:2px 0 10px;font-size:14.5px;color:var(--ink)}.stance-mini{margin-top:6px;color:var(--warn)}
 </style>
 </head>
 <body>
@@ -290,7 +291,7 @@ function renderHome() {
   $('lead').textContent = top ? `${top.name} leads ${where ? where + ' ' : ''}at ${num(top.score.total, 0)}/100` : 'No companies in this view';
   $('cards').innerHTML = list.map(b => `<button class="card" type="button" data-s="${esc(b.symbol)}">
       <div class="row"><div><div class="name">${esc(b.name)}</div><div class="small">${esc(b.symbol)} · ${esc(b.sector)} · ${esc(tierTab(b) || b.size_band)}</div></div>${gauge(b.score.total, 64)}</div>
-      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px"><span class="badge ${VCLS[b.score.verdict] || 's-na'}">${esc(b.score.verdict)}</span>${b.forensic && b.forensic.flags.length ? `<span class="badge s-watch" title="${esc(BADGE_PLAIN.red)}">Red flag</span>` : ''}${b.lens ? `<span class="badge lensbadge" title="${esc(BADGE_PLAIN.lens)}">${esc(b.lens.badge)}</span>` : ''}<span class="small" style="margin-left:auto">₹${inr(b.price.price)}</span></div>
+      <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px"><span class="badge ${VCLS[b.score.verdict] || 's-na'}">${esc(b.score.verdict)}</span>${b.forensic && b.forensic.flags.length ? `<span class="badge s-watch" title="${esc(BADGE_PLAIN.red)}">Red flag</span>` : ''}${b.lens ? `<span class="badge lensbadge" title="${esc(BADGE_PLAIN.lens)}">${esc(b.lens.badge)}</span>` : ''}<span class="small" style="margin-left:auto">₹${inr(b.price.price)}</span></div>${b.entry_zone && b.entry_zone.where === 'above' && !['Watchlist', 'Avoid'].includes(b.score.verdict) ? `<div class="small stance-mini">Model says wait for ₹${inr(b.entry_zone.low)} – ₹${inr(b.entry_zone.high)}</div>` : ''}
       <div class="small">Last updated: ${esc(ist(b.updated_at))}</div>
       ${b.why_consider ? `<p class="why1">${esc(b.why_consider.sentences[0])}</p>` : ''}
       ${pillarBars(b.score)}</button>`).join('');
@@ -498,7 +499,7 @@ function forwardSection(b) {
     </div>
     <div class="two" style="align-items:start;margin-top:14px">
       <div><b>What other models say</b>${an.mean ? `<p>${esc(String(an.analysts))} analysts' 12-month target: middle ₹${inr(an.mean)}, range ₹${inr(an.low)} – ₹${inr(an.high)}${an.consensus ? `, consensus "${esc(an.consensus)}"` : ''}. Our middle value: ₹${inr(base && base.fair_value_per_share)}.</p><p class="note">${esc(an.source)}, read ${esc(ist(an.fetched_at))}. Shown for comparison only; it never changes this app's score.</p>` : `<p class="note">Not available in free feed${SERVED() ? '' : ' for this preview; on your PC the app reads analyst targets from Yahoo'}.</p>`}</div>
-      <div><b>Latest news</b><div id="news-${esc(b.symbol)}"><p class="note">${SERVED() ? 'Loading headlines…' : 'News not available in free feed for this preview; on your PC the app reads Google News headlines.'}</p></div></div>
+      <div><b>Latest news</b>${(() => { const e = b.events || {}; const bits = [e.next_results ? 'next results around ' + new Date(e.next_results).toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric'}) : '', e.ex_dividend ? 'last ex-dividend date ' + new Date(e.ex_dividend).toLocaleDateString('en-IN', {day: 'numeric', month: 'short', year: 'numeric'}) : '', e.dividend_yield_pct != null ? 'dividend yield ' + num(e.dividend_yield_pct, 2) + '%' : ''].filter(Boolean); return bits.length ? `<p class="small">Coming up and paid out: ${esc(bits.join(' · '))} (Yahoo).</p>` : ''; })()}<div id="news-${esc(b.symbol)}"><p class="note">${SERVED() ? 'Loading headlines…' : 'News not available in free feed for this preview; on your PC the app reads Google News headlines.'}</p></div></div>
     </div>
     ${betterValue(b)}
     <details class="tip wide"><summary>How these ranges are worked out</summary><div>${esc(p.rule || '')} ${esc(p.note || '')}${p.volatility_pct ? ` This share's yearly volatility over the last year: ${num(p.volatility_pct)}%.` : ''}</div></details>
@@ -521,10 +522,25 @@ const SET_KEY = 'ea-settings';
 const SETTINGS = (() => { try { return Object.assign({total: null, riskPct: 1, maxStockPct: 10, maxSectorPct: 35}, JSON.parse(localStorage.getItem(SET_KEY) || '{}')); } catch (_) { return {total: null, riskPct: 1, maxStockPct: 10, maxSectorPct: 35}; } })();
 const saveSettings = () => { try { localStorage.setItem(SET_KEY, JSON.stringify(SETTINGS)); } catch (_) {} };
 
+function stanceLine(b) {
+  const z = b.entry_zone || {}, v = b.score.verdict;
+  if (['Watchlist', 'Avoid'].includes(v)) return '';
+  if (z.status === 'ok' && z.where === 'above') return `Good business on the score; the model says wait for ₹${inr(z.low)} – ₹${inr(z.high)} before buying.`;
+  if (z.status === 'ok' && z.where === 'inside') return `Inside the model's buying zone (₹${inr(z.low)} – ₹${inr(z.high)}).`;
+  if (z.status === 'ok' && z.where === 'below') return `Below the model's buying zone (₹${inr(z.low)} – ₹${inr(z.high)}); check the red flags and news first.`;
+  return '';
+}
 function sizing(b) {
   const st = b.stop_loss || {}, z = b.entry_zone || {}, price = b.price.price, S = SETTINGS;
   const rule = `Mechanical sizing rule, your call: shares = the most you would accept losing on one stock (${num(S.riskPct, 1)}% of your total) divided by the drop from the buying price to the stop-loss, capped so one stock is at most ${num(S.maxStockPct, 0)}% of your total and one sector at most ${num(S.maxSectorPct, 0)}%.`;
-  if (!S.total) return {html: `<p>Add your total investing amount under <b>My Portfolio → Sizing settings</b> to see a share count. It stays only in this browser.</p>`, rule};
+  if (!S.total) {
+    let ex = '';
+    if (st.level && !['Watchlist', 'Avoid'].includes(b.score.verdict)) {
+      const px = z.where === 'above' ? z.high : price, drop = px * (1 - st.level / price), n = Math.min(Math.floor(5000 / drop), Math.floor(50000 / px));
+      ex = ` <span class="small">Example only: with ₹5,00,000 to invest and 1% (₹5,000) accepted loss, the rule gives about ${n} shares${z.where === 'above' ? ' once the price is in the zone' : ''}.</span>`;
+    }
+    return {html: `<p>Add your own total under <b>My Portfolio → Sizing settings</b> to see your share count. It stays only in this browser.${ex}</p>`, rule};
+  }
   if (!st.level) return {html: '<p>No stop-loss level for this stock, so no share count.</p>', rule};
   const calc = px => {
     const risk = S.total * S.riskPct / 100, drop = px * (1 - st.level / price);   // same % room to the stop at any price
@@ -647,6 +663,7 @@ function renderDetail(b) {
       <div class="small">${esc(b.symbol)} · ${esc(b.sector)} · ${esc(tierTab(b) || b.size_band)}${b.is_bfsi ? ' · Bank rubric' : ''}</div>
       <h2>${esc(b.name)}</h2>
       <div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:8px;margin-bottom:10px"><span class="badge ${VCLS[sc.verdict] || 's-na'}" style="font-size:15px;padding:5px 14px">${esc(sc.verdict)}</span>${b.lens ? `<a class="badge lensbadge" title="${esc(BADGE_PLAIN.lens)}" href="#lens-${esc(b.symbol)}" style="text-decoration:none">${esc(b.lens.badge)}</a>` : ''}</div>
+      ${stanceLine(b) ? `<p class="stance">${esc(stanceLine(b))} <a href="#fwd-${esc(b.symbol)}" class="small" onclick="event.preventDefault();document.getElementById('fwd-${esc(b.symbol)}').scrollIntoView({behavior:'smooth'})">See the zone</a></p>` : ''}
       ${sc.guardrail && sc.guardrail.applied ? `<div class="sigbox guard"><span class="badge s-hold">Capped at Hold</span><span>${esc(sc.guardrail.text)} ${esc(sc.guardrail.detail)}</span>
         <details class="tip"><summary aria-label="How the guardrail works">?</summary><div>${esc(sc.guardrail.rule)}</div></details></div>` : ''}
       <div class="facts"><span>Price <b>₹${inr(pr.price)}</b></span><span>P/E <b>${num(pe)}</b></span><span>52-week <b>₹${inr(pr.low_52w)} – ₹${inr(pr.high_52w)}</b></span></div>
@@ -903,7 +920,7 @@ function renderLearn() {
       <select id="learnPick">${cs.map(c => `<option value="${esc(c.symbol)}" ${c === pick ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
       <span style="margin-left:auto" class="acts">${SERVED()
         ? `<a href="/api/learn-deck" download>Plain-words deck (PowerPoint)</a><a href="/api/learn-deck?show=1" download>Slide show</a>`
-        : `<button type="button" id="learnDeckBtn">Plain-words deck (PowerPoint)</button>`}<span id="learnMsg" class="small"></span></span></div></section>
+        : `<button type="button" id="learnDeckBtn">Plain-words deck (PowerPoint)</button><a href="review.html" target="_blank" rel="noopener">New-investor review (slide show)</a>`}<span id="learnMsg" class="small"></span></span></div></section>
     ${lessonsHtml(pick)}
     <h3 style="margin:22px 0 8px">Every term, A to Z</h3>
     ${[...LEARN, {g: 'Buying, risk and portfolio', items: EXTRA_LEARN}].map(sec => `<section class="panel"><h3>${esc(sec.g)}</h3><div class="learn-grid">${sec.items.map(([id, t, plain, ex, own]) => {
