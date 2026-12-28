@@ -4,6 +4,8 @@
 # Exit codes: 0 = up to date or updated; 1 = could not check (no internet etc.), app runs as it is.
 param([string]$Folder)
 $ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$ProgressPreference = 'SilentlyContinue'   # makes Invoke-WebRequest much faster in Windows PowerShell
 $Repo = 'amitcontact9/equity-advisor'
 $Folder = (Resolve-Path $Folder).Path.TrimEnd('\')
 $log = Join-Path $Folder 'launch-log.txt'
@@ -16,7 +18,7 @@ try {
     Push-Location $Folder; git pull --ff-only --quiet 2>&1 | Out-Null; Pop-Location
     Log "git pull done"; exit 0
   }
-  $remote = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 "https://raw.githubusercontent.com/$Repo/main/VERSION").Content.Trim()
+  $remote = ([string](Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 "https://raw.githubusercontent.com/$Repo/main/VERSION").Content).Trim()
   if (-not $remote -or $remote -eq $local) { exit 0 }
   $tmp = Join-Path $env:TEMP ("equity-advisor-update-" + [guid]::NewGuid().ToString('N'))
   New-Item -ItemType Directory -Path $tmp | Out-Null
