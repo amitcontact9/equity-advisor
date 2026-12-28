@@ -209,10 +209,12 @@ def pillar_growth(c: CompanyData) -> List[Dict[str, Any]]:
 
 # ---------------------------------------------------------------- pillar 3
 def peer_median_pe(c: CompanyData):
-    if c.peer_median_pe is not None:
-        return c.peer_median_pe, c.peer_median_note or "source peer median"
-    v = med([p.pe for p in c.peers if not p.is_self])
-    return v, f"median of {len([p for p in c.peers if not p.is_self and p.pe is not None])} listed peers"
+    """Median P/E of exactly the peers shown in the card's peer table, the stock itself excluded."""
+    pes = [p.pe for p in c.peers if not p.is_self and p.pe is not None and p.pe > 0]
+    names = [p.name for p in c.peers if not p.is_self and p.pe is not None and p.pe > 0]
+    if not pes:
+        return None, "no peer P/E available"
+    return med(pes), f"median P/E of the {len(pes)} peers in the table ({', '.join(names)}), the stock itself excluded"
 
 
 def pillar_valuation(c: CompanyData) -> List[Dict[str, Any]]:

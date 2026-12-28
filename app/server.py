@@ -78,7 +78,26 @@ def snapshot():
     if not os.path.exists(SNAP):
         raise HTTPException(404, "No snapshot yet. Run: python cli.py build")
     with open(SNAP, encoding="utf-8") as fh:
-        return JSONResponse(json.load(fh))
+        return JSONResponse(json.load(fh), headers=NO_CACHE)
+
+
+@app.get("/api/build-status")
+def build_status():
+    """Progress of the background data build: scored X of Y, so the home screen can show it."""
+    from equity_advisor.snapshot import read_status
+    return JSONResponse(read_status(os.path.join(ROOT, "output")), headers=NO_CACHE)
+
+
+@app.get("/api/learn-deck")
+def learn_deck(show: int = 0):
+    """The 'Your advisor in plain words' deck (PowerPoint, or the slide-show file)."""
+    from equity_advisor.learn_deck import make_learn_deck
+    out = os.path.join(ROOT, "output", "learn")
+    pptx, ppsx = make_learn_deck(out)
+    path = ppsx if show else pptx
+    mt = ("application/vnd.openxmlformats-officedocument.presentationml.slideshow" if show
+          else "application/vnd.openxmlformats-officedocument.presentationml.presentation")
+    return FileResponse(path, media_type=mt, filename=os.path.basename(path))
 
 
 @app.get("/api/analyze/{symbol}")

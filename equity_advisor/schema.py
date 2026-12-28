@@ -60,6 +60,8 @@ class Peer:
     np_qtr_cr: Num = None
     sales_qtr_cr: Num = None
     roce_pct: Num = None
+    roe_pct: Num = None      # return on equity (shown instead of ROCE for banks/NBFCs)
+    pb: Num = None           # price / book value
     is_self: bool = False
 
 

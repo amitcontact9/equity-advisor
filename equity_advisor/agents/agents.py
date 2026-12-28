@@ -87,15 +87,28 @@ class PeerStrategyAgent:
 
     def run(self, c: CompanyData) -> Dict[str, Any]:
         rows = []
+        a, q = c.annual, c.quote
+        own_roe = None
+        if len(a.net_profit) >= 2 and None not in (a.net_profit[-1], a.equity[-1], a.equity[-2]) and (a.equity[-1] + a.equity[-2]) > 0:
+            own_roe = a.net_profit[-1] / ((a.equity[-1] + a.equity[-2]) / 2) * 100
         for p in c.peers:
             nm = safe_div(p.np_qtr_cr, p.sales_qtr_cr)
+            roe, pb = p.roe_pct, p.pb
+            if p.is_self:
+                roe = roe if roe is not None else own_roe
+                pb = pb if pb is not None else safe_div(q.price, q.book_value)
             rows.append({"name": p.name, "is_self": p.is_self, "pe": p.pe, "market_cap_cr": p.market_cap_cr,
                          "sales_qtr_cr": p.sales_qtr_cr, "np_qtr_cr": p.np_qtr_cr,
                          "net_margin_qtr_pct": round(nm * 100, 2) if nm is not None else None,
-                         "roce_pct": p.roce_pct})
+                         "roce_pct": p.roce_pct,
+                         "roe_pct": round(roe, 1) if roe is not None else None,
+                         "pb": round(pb, 2) if pb is not None else None})
         pm, note = scoring.peer_median_pe(c)
         return {"rows": rows, "peer_median_pe": pm, "peer_median_note": note,
-                "source_note": "Peer set and latest-quarter figures as listed by the data source."}
+                "margin_basis": "latest quarter (net profit / revenue of the latest reported quarter)",
+                "source_note": "Peer set and latest-quarter figures as listed by the data source."
+                               + (" For banks the table shows ROE and P/B instead of ROCE, which is not meaningful for lenders."
+                                  " ROE for the stock itself is its latest fiscal year on average equity." if c.is_bfsi else "")}
 
 
 class PredictiveValuationMacroAgent:
@@ -120,6 +133,26 @@ class PredictiveValuationMacroAgent:
         return v
 
 
+GUARDRAIL_RULE = ("Sanity guardrail: when the base-case fair value is more than 15% below today's price, the stance is "
+                  "capped at Hold, however high the score. It is skipped when the valuation is marked low-reliability "
+                  "(a cash-flow model that only gives a floor).")
+GUARDRAIL_TEXT = "Quality business, currently priced above model fair value."
+
+
+def guardrail(score: Dict[str, Any], val: Dict[str, Any]) -> None:
+    """Cap Strong Accumulate / Accumulate at Hold when the base fair value is >15% below the price."""
+    score["verdict_from_score"] = score["verdict"]
+    base = (val.get("scenarios") or {}).get("base") or {}
+    up = base.get("upside_pct")
+    applies = (val.get("status") == "ok" and val.get("reliability") != "low" and up is not None and up < -15)
+    score["guardrail"] = {"rule": GUARDRAIL_RULE, "applied": False, "base_upside_pct": up}
+    if applies and score["verdict"] in ("Strong Accumulate", "Accumulate"):
+        score["verdict"] = "Hold"
+        score["guardrail"].update(applied=True, text=GUARDRAIL_TEXT,
+                                  detail=f"Score {score['total']:.0f}/100 says {score['verdict_from_score']}, but the "
+                                         f"base-case value is {up:+.0f}% vs price, so the stance is capped at Hold.")
+
+
 class OrchestratorCIO:
     """Routes work to subagents in parallel, then scores, verifies and synthesises."""
 
@@ -137,12 +170,12 @@ class OrchestratorCIO:
             f_val = ex.submit(self.val.run, c)
             f_score = ex.submit(scoring.score_company, c, bench)
             price, fin, peer, val, score = (f.result() for f in (f_price, f_fin, f_peer, f_val, f_score))
+        guardrail(score, val)
         outlook = narrative.catalysts_and_risks(score, val)
         fz = forensic.check(c, score)
         upd = c.provenance.get("quote")
         brief_story = {
             "forensic": fz,
-            "signal": story.signal(score, fz),
             "updated_at": upd.fetched_at if upd else None,
             "updated_source": upd.provider if upd else None,
             "why_consider": story.why_consider(c, score, outlook),

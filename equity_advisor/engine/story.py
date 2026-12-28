@@ -69,6 +69,11 @@ def why_consider(c: CompanyData, score: Dict[str, Any], outlook: Dict[str, List[
         pts = ", ".join(f"{p['score']:.0f}/{p['max']:.0f}" for p in weak)
         s2 = f"It is held back by {names} ({pts})."
     s3 = STANCE_LINE.get(score["verdict"], "")
+    g = score.get("guardrail") or {}
+    if g.get("applied"):
+        s3 = (f"The score alone would say {score['verdict_from_score']}, but the price is already well above what the "
+              f"model thinks the business is worth ({g['base_upside_pct']:+.0f}%), so it is capped at Hold: "
+              "a good business, just not cheap right now.")
     risk = outlook.get("risks", [])
     words = {"financial": ("Debt", "operating cash"), "growth": ("Revenue", "Profit", "Margin"),
              "valuation": ("PE", "PEG", "Trades", "Free cash"), "momentum": ("return", "RSI", "Nifty"), "moat": ()}
@@ -159,12 +164,21 @@ def ratio_cards(c: CompanyData, score: Dict[str, Any]) -> List[Dict[str, Any]]:
     card("peg", "PEG ratio", peg, "x", _status(subs, "peg"), pl,
          "PEG: P/E divided by yearly profit growth. It asks whether the price is fair for how fast profits grow.", "peg")
 
+    if c.is_bfsi:
+        _bank_margin_card(c, card)
+        pg = _val(subs, "pat_cagr")
+        card("pat_cagr", "3-year profit growth", pg, "%", _status(subs, "pat_cagr"),
+             (f"Profit grew {pg:.1f}% a year over the last 3 years" if pg >= 0 else
+              f"Profit shrank {abs(pg):.1f}% a year over the last 3 years") if pg is not None else "",
+             "How fast yearly profit grew, as an average yearly rate over the last 3 years. 22% or more earns full marks.",
+             "pat_cagr")
+        return cards
     m = None
     if a.sales and a.sales[-1]:
-        num = a.net_profit[-1] if c.is_bfsi else a.operating_profit[-1]
+        num = a.operating_profit[-1]
         if num is not None:
             m = num / a.sales[-1] * 100
-    label = "Net profit margin" if c.is_bfsi else "Operating margin"
+    label = "Operating margin"
     me = _val(subs, "margin_exp")
     trend = ""
     if me is not None:
@@ -181,6 +195,27 @@ def ratio_cards(c: CompanyData, score: Dict[str, Any]) -> List[Dict[str, Any]]:
           f"Profit shrank {abs(pg):.1f}% a year over the last 3 years") if pg is not None else "",
          "Compound annual growth of net profit over 3 fiscal years. 22% or more earns full marks.", "pat_cagr")
     return cards
+
+
+def _bank_margin_card(c: CompanyData, card) -> None:
+    """Net margin of the latest quarter, the same figure as its row in the peer table, judged against those peers."""
+    def m(p):
+        return p.np_qtr_cr / p.sales_qtr_cr * 100 if p.np_qtr_cr is not None and p.sales_qtr_cr else None
+    own = next((m(p) for p in c.peers if p.is_self), None)
+    others = sorted(x for x in (m(p) for p in c.peers if not p.is_self) if x is not None)
+    if own is None or not others:
+        card("margin", "Net profit margin (latest quarter)", None, "%", "na", "",
+             "Net profit as a share of revenue in the latest quarter, compared with the peers in the table.", "margin_exp")
+        return
+    medm = others[len(others) // 2] if len(others) % 2 else (others[len(others) // 2 - 1] + others[len(others) // 2]) / 2
+    rank = 1 + sum(1 for x in others if x > own)
+    status = "good" if own >= medm else ("watch" if own >= 0.8 * medm else "weak")
+    pos = "the highest" if rank == 1 else f"number {rank}"
+    card("margin", "Net profit margin (latest quarter)", round(own, 2), "%", status,
+         f"Keeps {_rupees(own)} as profit from every ₹100 of revenue, {pos} of the {len(others) + 1} banks in the table "
+         f"(their middle value is {medm:.1f}%)",
+         "Net profit as a share of revenue in the latest quarter, the same figure as in the peer table. Green when it is "
+         "at or above the middle of its peers, amber when within 80% of it, red below that.", "peer_table")
 
 
 # --------------------------------------------------------- conglomerate lens

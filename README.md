@@ -34,13 +34,15 @@ with the app zip and are rebuilt on your PC; tests that read them are skipped wh
 
 ## What the app does
 
-- **Story card for each stock:** 100-point score, verdict, a plain **Buy / Wait / Don't buy** research signal with its reason, "why consider" text, five-pillar radar, ratio cards in everyday words, results charts, bear/base/bull outlook, peers, and a closed Deep-Dive Audit with every formula.
+- **Story card for each stock:** 100-point score and one verdict pill (capped at Hold when the price is more than 15% above the model's middle-case value), "why consider" text, five-pillar radar, ratio cards in everyday words, results charts, bear/base/bull outlook, peers, and a closed Deep-Dive Audit with every formula.
 - **Forensic banner:** pledge above 10%, negative operating cash flow two years running, debt up more than 40% in a year (not for banks), and 3-year cash/profit below 0.60x. A check with no data is skipped, never guessed.
 - **Overrides shown on the card:** banks use ROE/ROA/asset quality; conglomerates (Reliance, L&T, ITC, M&M) are valued against their own 5-year median P/E; power utilities (Tata Power, NTPC) have debt judged on interest cover and steady operating cash instead of plain debt-to-equity.
 - **Last updated** stamp in IST and a **Refresh Data** button that skips the cache, re-fetches Yahoo data for that stock and re-scores it.
 - **Download 1-Page Memo (PDF):** prints an A4 memo (choose "Save as PDF").
 - **PowerPoint** and **Slide show** buttons: a visual 7-slide deck; the .ppsx opens straight into slide show.
-- **Crypto tab:** the 8 crypto majors scored by a fixed rubric on free public data (CoinPaprika, Binance, DeFiLlama, alternative.me), refreshed with the stocks; it falls back to the shipped captures when offline. Read-only: it never trades or connects a wallet. Crypto is unregulated in India, with 30% tax, 1% TDS and no loss set-off.
+- **Nifty 200:** on your PC the app downloads the official Nifty 200 list from NSE Indices once a week (Nifty 100 members are Blue-chip, the rest Mid-cap) and scores all of them plus the hand-picked Rising Stars. It opens straight away on the data you have and shows "Scored X of 200" while it works, adding stocks as they finish. Yahoo requests are paced and cached, so later runs are quick.
+- **Learn tab:** every ratio, rule and badge in everyday words, with a shop or household example and the chosen stock's own number, plus a plain-words deck and slide show.
+- **Separate crypto page:** the 8 crypto majors scored by a fixed rubric on free public data (CoinPaprika, Binance, DeFiLlama, alternative.me), refreshed with the stocks; it falls back to the shipped captures when offline. Read-only: it never trades or connects a wallet. Crypto is unregulated in India, with 30% tax, 1% TDS and no loss set-off.
 - **My Portfolio:** tick the stocks you hold, add ₹ amounts (or leave equal weight), and see the weighted score, sector bar, concentration warnings (one sector above 35%, top two above 60%) and holdings to look at. Your picks stay in your browser.
 
 ## Where the numbers come from

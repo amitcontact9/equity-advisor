@@ -10,7 +10,7 @@ def _index(snap: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
 
 
 def diff_snapshots(old: Dict[str, Any], new: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Only the stocks whose verdict or Buy/Wait/Don't-buy signal changed."""
+    """Only the stocks whose verdict changed."""
     o, n = _index(old), _index(new)
     out = []
     for sym, b in n.items():
@@ -18,12 +18,9 @@ def diff_snapshots(old: Dict[str, Any], new: Dict[str, Any]) -> List[Dict[str, A
         if not a:
             continue
         va, vb = a["score"]["verdict"], b["score"]["verdict"]
-        sa, sb = (a.get("signal") or {}).get("action"), (b.get("signal") or {}).get("action")
-        if va != vb or sa != sb:
+        if va != vb:
             out.append({"symbol": sym, "name": b["name"], "verdict_from": va, "verdict_to": vb,
-                        "score_from": a["score"]["total"], "score_to": b["score"]["total"],
-                        "signal_from": sa, "signal_to": sb,
-                        "signal_reason": (b.get("signal") or {}).get("reason", "")})
+                        "score_from": a["score"]["total"], "score_to": b["score"]["total"]})
     return out
 
 

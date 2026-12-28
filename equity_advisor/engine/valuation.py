@@ -73,27 +73,63 @@ def valuation_outlook(c: CompanyData) -> Dict[str, Any]:
     return out
 
 
+BFSI_SCEN = {  # EPS/BV growth multiplier, ROE multiplier, multiple anchor
+    "bear": {"growth_mult": 0.5, "roe_mult": 0.90, "anchor": "low", "pe_mult": 0.85},
+    "base": {"growth_mult": 1.0, "roe_mult": 1.00, "anchor": "mid", "pe_mult": 1.00},
+    "bull": {"growth_mult": 1.25, "roe_mult": 1.05, "anchor": "high", "pe_mult": 1.10},
+}
+
+
 def _bfsi_pb(c: CompanyData, shares_cr) -> Dict[str, Any]:
+    """Banks/NBFCs: 1-year-forward value from (a) forward EPS x target P/E and (b) forward book x target P/B.
+    Target P/E comes from the peer median in the card's table and the stock's own 5-year median where known;
+    target P/B = target P/E x ROE (since P/B = P/E x ROE). Fair value = average of the two routes."""
+    from .scoring import peer_median_pe
     a, q = c.annual, c.quote
     roes = []
     for i in range(1, min(4, len(a.net_profit))):
         np_ = a.net_profit[-i]; e1 = a.equity[-i]; e0 = a.equity[-i - 1] if len(a.equity) > i else None
-        if None not in (np_, e1, e0):
+        if None not in (np_, e1, e0) and (e1 + e0) > 0:
             roes.append(np_ / ((e1 + e0) / 2))
-    if not roes or q.book_value is None:
-        return {"method": "Justified P/B", "status": "Data Unavailable", "note": "ROE history or book value missing"}
-    roe = sum(roes) / len(roes)
-    sc = {"bear": (0.90, 0.13, 0.06), "base": (1.00, 0.125, 0.07), "bull": (1.05, 0.12, 0.08)}
-    out = {"method": "Justified P/B = (ROE - g) / (Ke - g), applied to book value per share", "status": "ok",
-           "inputs": {"roe_3y_avg_pct": round(roe * 100, 2), "book_value_per_share": q.book_value, "price": q.price},
-           "assumptions_note": "ROE = 3-year average on average equity. Bear/Base/Bull scale ROE by 0.90/1.00/1.05.",
+    roe = sum(roes) / len(roes) if roes else None
+    eps_ttm = safe_div(q.price, q.pe_ttm) if q.pe_ttm and q.pe_ttm > 0 else None
+    eg = cagr(a.eps[-4], a.eps[-1], 3) if len(a.eps) >= 4 else None
+    bvg = cagr(a.equity[-4], a.equity[-1], 3) if len(a.equity) >= 4 else None
+    peer_pe, _ = peer_median_pe(c)
+    anchors = [x for x in (peer_pe, c.own_pe_median_5y) if x]
+    if not anchors or (eps_ttm is None and (roe is None or q.book_value is None)):
+        return {"method": "Forward P/E and P/B (banks and NBFCs)", "status": "Data Unavailable",
+                "note": "Peer or own P/E, EPS, or book value is missing"}
+    pe_lo, pe_mid, pe_hi = min(anchors), sum(anchors) / len(anchors), max(anchors)
+    clamp = lambda g: min(max(g / 100, 0.0), GROWTH_CAP) if g is not None else 0.0
+    out = {"method": "Forward P/E and forward P/B (banks and NBFCs), 1 year ahead", "status": "ok",
+           "inputs": {"price": q.price, "pe_ttm": q.pe_ttm, "eps_ttm": round(eps_ttm, 2) if eps_ttm else None,
+                      "eps_cagr_3y_pct": round(eg, 2) if eg is not None else None,
+                      "book_value_per_share": q.book_value,
+                      "book_cagr_3y_pct": round(bvg, 2) if bvg is not None else None,
+                      "roe_3y_avg_pct": round(roe * 100, 2) if roe is not None else None,
+                      "peer_median_pe": round(peer_pe, 2) if peer_pe else None,
+                      "own_median_pe_5y": c.own_pe_median_5y},
+           "assumptions_note": ("Fair value = average of two routes. P/E route: TTM EPS x (1 + EPS growth) x target P/E. "
+                                "P/B route: book value x (1 + book growth) x target P/B, where target P/B = target P/E x ROE. "
+                                "Growth = 3-year CAGR x 0.5 / 1.0 / 1.25 (bear/base/bull), capped at 0 to 25%. "
+                                "Target P/E: bear = lowest anchor x 0.85, base = average of anchors, bull = highest x 1.10; "
+                                "anchors are the peer median P/E from the table and the stock's own 5-year median P/E where known. "
+                                "No cash-flow DCF, because a bank's cash flow is not meaningful."),
            "scenarios": {}}
-    for name, (mult, ke, g) in sc.items():
-        r = roe * mult
-        pb = (r - g) / (ke - g) if ke > g else None
-        fv = pb * q.book_value if pb is not None else None
-        out["scenarios"][name] = {"roe_used_pct": round(r * 100, 2), "cost_of_equity_pct": ke * 100,
-                                  "growth_pct": g * 100, "justified_pb": round(pb, 2) if pb else None,
-                                  "fair_value_per_share": round(fv, 1) if fv else None,
-                                  "upside_pct": round((fv / q.price - 1) * 100, 1) if fv else None}
+    for name, sc in BFSI_SCEN.items():
+        tpe = {"low": pe_lo, "mid": pe_mid, "high": pe_hi}[sc["anchor"]] * sc["pe_mult"]
+        ge, gb = min(clamp(eg) * sc["growth_mult"], GROWTH_CAP), min(clamp(bvg) * sc["growth_mult"], GROWTH_CAP)
+        r = roe * sc["roe_mult"] if roe is not None else None
+        v_pe = eps_ttm * (1 + ge) * tpe if eps_ttm else None
+        tpb = tpe * r if r is not None else None
+        v_pb = q.book_value * (1 + gb) * tpb if (tpb is not None and q.book_value) else None
+        vals = [x for x in (v_pe, v_pb) if x]
+        fv = sum(vals) / len(vals)
+        out["scenarios"][name] = {
+            "target_pe": round(tpe, 2), "eps_growth_pct": round(ge * 100, 2), "book_growth_pct": round(gb * 100, 2),
+            "roe_used_pct": round(r * 100, 2) if r is not None else None,
+            "target_pb": round(tpb, 2) if tpb is not None else None,
+            "value_pe_route": round(v_pe, 1) if v_pe else None, "value_pb_route": round(v_pb, 1) if v_pb else None,
+            "fair_value_per_share": round(fv, 1), "upside_pct": round((fv / q.price - 1) * 100, 1)}
     return out

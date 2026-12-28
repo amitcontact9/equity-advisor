@@ -79,7 +79,11 @@ def verify(c: CompanyData, brief: Dict[str, Any], bench: Optional[BenchmarkData]
             ok = ok and abs(exp - p["score"]) < 0.01
     usable = [p for p in sc["pillars"] if p["score"] is not None]
     tot = sum(p["score"] for p in usable) / sum(p["max"] for p in usable) * 100
-    ok = ok and abs(tot - sc["total"]) < 0.06 and verdict_for(sc["total"]) == sc["verdict"]
+    expect = verdict_for(sc["total"])
+    g = sc.get("guardrail") or {}
+    if g.get("applied") and expect in ("Strong Accumulate", "Accumulate"):
+        expect = "Hold"   # the fair-value guardrail caps the stance; re-checked here
+    ok = ok and abs(tot - sc["total"]) < 0.06 and expect == sc["verdict"]
     add("score arithmetic and verdict re-computed", ok, f"total {sc['total']} -> {sc['verdict']}")
     # 8 every ok sub-metric's inputs are present
     missing = []

@@ -106,7 +106,8 @@ class YahooAdapter(DataAdapter):
             closes = [[str(i)[:10], float(v)] for i, v in hist["Close"].items() if v == v]
         raw = {"info": {k: info.get(k) for k in (
             "longName", "currentPrice", "regularMarketPrice", "marketCap", "trailingPE", "fiftyTwoWeekHigh",
-            "fiftyTwoWeekLow", "bookValue", "longBusinessSummary", "heldPercentInsiders", "sharesOutstanding")},
+            "fiftyTwoWeekLow", "bookValue", "longBusinessSummary", "heldPercentInsiders", "sharesOutstanding",
+            "returnOnEquity", "priceToBook")},
             "rows": rows, "closes": closes, "fetched_at": _now()}
         self.cache.put(key, raw)
         time.sleep(self.pause_s)
@@ -167,7 +168,7 @@ class YahooAdapter(DataAdapter):
         c.price_close = [v for _, v in raw["closes"]]
         c.conglomerate = bool(entry.get("conglomerate"))
         c.utility = bool(entry.get("utility"))
-        if c.conglomerate:
+        if True:  # own PE history for every stock (conglomerate P/E test, bank valuation anchor)
             # own PE history: fiscal-year-end close / that year's EPS, median over the years Yahoo covers
             pes = []
             for d, e in zip(dates, annual.eps):
@@ -178,7 +179,8 @@ class YahooAdapter(DataAdapter):
                 c.own_pe_median_5y = median(pes)
                 c.own_pe_median_note = (f"approximate: median of {len(pes)} fiscal-year-end PEs "
                                         "(Yahoo close / that year's EPS)")
-            c.segment_note = "Segment split is not in the Yahoo feed"
+            if c.conglomerate:
+                c.segment_note = "Segment split is not in the Yahoo feed"
         if info.get("heldPercentInsiders") is not None:
             c.warnings.append("Yahoo gives only a single insider-holding figure, so the promoter-holding trend is unavailable")
         for k in ("quote", "annual", "prices", "peers", "about"):
@@ -187,29 +189,33 @@ class YahooAdapter(DataAdapter):
             c.warnings.append("EBITDA not reported by Yahoo for this company")
         return c
 
-    def get_company(self, entry: Dict[str, Any]) -> CompanyData:
-        ticker = entry["symbol"] + ".NS"
-        c = self._company_from_raw(entry, self._fetch(ticker), ticker)
-        # peers from config: PE, market cap, latest quarter margin
-        peers = [Peer(name=c.symbol, pe=c.quote.pe_ttm, market_cap_cr=c.quote.market_cap_cr,
-                      np_qtr_cr=c.qtr_net_profit, sales_qtr_cr=c.qtr_sales, is_self=True)]
+    def peer_rows(self, entry: Dict[str, Any], warnings: List[str]) -> List[Peer]:
+        """The configured peers: P/E, market cap, latest-quarter margin, ROE and P/B."""
+        out = []
         for sym in entry.get("peers", []):
             try:
                 raw = self._fetch(sym + ".NS")
             except Exception as e:  # a peer failing must not break the company
-                c.warnings.append(f"peer {sym} unavailable: {e}")
+                warnings.append(f"peer {sym} unavailable: {e}")
                 continue
             info, qi = raw["info"], raw["rows"]["q_income"]
             qs, qn = qi.get("sales") or {}, qi.get("net_profit") or {}
             lq = sorted(qs.keys())[-1] if qs else None
-            peers.append(Peer(name=sym, pe=info.get("trailingPE"),
-                              market_cap_cr=(info.get("marketCap") or 0) / CR or None,
-                              np_qtr_cr=qn[lq] / CR if lq and lq in qn else None,
-                              sales_qtr_cr=qs[lq] / CR if lq else None))
-        c.peers = peers
-        pes = [p.pe for p in peers if not p.is_self and p.pe]
-        c.peer_median_pe = median(pes) if pes else None
-        c.peer_median_note = f"median of {len(pes)} configured peers (Yahoo trailing PE)"
+            roe = info.get("returnOnEquity")
+            out.append(Peer(name=sym, pe=info.get("trailingPE"),
+                            market_cap_cr=(info.get("marketCap") or 0) / CR or None,
+                            np_qtr_cr=qn[lq] / CR if lq and lq in qn else None,
+                            sales_qtr_cr=qs[lq] / CR if lq else None,
+                            roe_pct=roe * 100 if isinstance(roe, (int, float)) else None,
+                            pb=info.get("priceToBook")))
+        return out
+
+    def get_company(self, entry: Dict[str, Any]) -> CompanyData:
+        ticker = entry["symbol"] + ".NS"
+        c = self._company_from_raw(entry, self._fetch(ticker), ticker)
+        peers = [Peer(name=c.symbol, pe=c.quote.pe_ttm, market_cap_cr=c.quote.market_cap_cr,
+                      np_qtr_cr=c.qtr_net_profit, sales_qtr_cr=c.qtr_sales, is_self=True)]
+        c.peers = peers + self.peer_rows(entry, c.warnings)
         return c
 
     def get_benchmark(self) -> BenchmarkData:

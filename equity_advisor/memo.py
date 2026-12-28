@@ -37,7 +37,7 @@ def make_memo(b: Dict[str, Any], out_dir: str, disclaimer: str = "") -> str:
                         spaceBefore=7, spaceAfter=2)
     big = ParagraphStyle("big", parent=body, fontName="Helvetica-Bold", fontSize=30, leading=32, alignment=TA_RIGHT)
     sc, pr, v = b["score"], b["price"], b["valuation"]
-    sig = b.get("signal") or {}
+    g = sc.get("guardrail") or {}
     w = b.get("why_consider") or {"sentences": [], "key_risk": ""}
     fz = b.get("forensic") or {"flags": [], "skipped": []}
     upd = (b.get("updated_at") or b.get("generated_at") or "")[:16].replace("T", " ")
@@ -45,7 +45,7 @@ def make_memo(b: Dict[str, Any], out_dir: str, disclaimer: str = "") -> str:
     head = Table([[
         [Paragraph(_t(f"{b['symbol']} · {b['sector']} · {b.get('size_band', '')}"), small),
          Paragraph(_t(b["name"]), h1),
-         Paragraph("<b>" + _t(sc["verdict"]) + "</b>" + (f" · Signal: <b>{_t(sig.get('action'))}</b>" if sig else "")
+         Paragraph("<b>" + _t(sc["verdict"]) + "</b>"
                    + _t(f" · Price ₹{pr['price']:,.0f} · data as of {upd} UTC"), body)],
         [Paragraph(f"{sc['total']:.0f}", big), Paragraph("out of 100", ParagraphStyle("o", parent=small, alignment=TA_RIGHT))],
     ]], colWidths=[140 * mm, 40 * mm])
@@ -56,8 +56,8 @@ def make_memo(b: Dict[str, Any], out_dir: str, disclaimer: str = "") -> str:
     story += [Paragraph(_t(x), body) for x in w["sentences"]]
     if w.get("key_risk"):
         story += [Paragraph("<b>Key risk to watch:</b> " + _t(w["key_risk"]), body)]
-    if sig:
-        story += [Paragraph(_t(sig.get("reason", "")), body)]
+    if g.get("applied"):
+        story += [Paragraph("<b>" + _t(g["text"]) + "</b> " + _t(g.get("detail", "")), body)]
     story += [Paragraph("Five pillars", h2)]
     def pcell(p):
         val = "n/a" if p["score"] is None else f"{p['score']:.0f}"

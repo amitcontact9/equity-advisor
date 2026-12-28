@@ -2,17 +2,18 @@
 
   py cli.py run                        # one command: fresh data, then open the app in your browser
   py cli.py run --no-build             # open the app on the data you already have
-  py cli.py build                      # every stock in config/universe.json (hybrid source, see below)
+  py cli.py build                      # the Nifty 200 plus config/universe.json, one by one with progress
+  py cli.py build --refresh-list       # also download the official Nifty 200 list now (otherwise weekly)
   py cli.py build --symbols TCS BEL    # just these
   py cli.py build --source yahoo       # Yahoo for everything
   py cli.py build --source capture     # only the verbatim Screener captures in raw_capture/
   py cli.py rescore TCS BEL --out watch\\today.json   # re-score a watchlist into its own file
-  py cli.py diff watch\\yesterday.json watch\\today.json  # list verdict and signal changes only
+  py cli.py diff watch\\yesterday.json watch\\today.json  # list verdict changes only
   py cli.py compare HDFCBANK           # Yahoo vs Screener capture, sub-metric by sub-metric
   py cli.py check-symbols              # flag symbols (stocks and peers) Yahoo no longer knows
   py cli.py ppt TCS                    # TCS.pptx and TCS.ppsx (opens as a slide show) in output\\decks
   py cli.py commodities                # momentum cards for gold, silver, crude, gas, copper
-  (build and run also refresh the Crypto tab: live free data, falling back to the shipped captures)
+  (build and run also refresh the separate crypto page: live free data, falling back to the shipped captures)
 
 Sources: "hybrid" (default) takes fundamentals from the shipped Screener capture where one
 exists and Yahoo prices on top, so a stock scores the same whichever feed it came from;
@@ -26,7 +27,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from equity_advisor.snapshot import build_snapshot, write_snapshot, load_universe  # noqa: E402
+from equity_advisor.snapshot import build_snapshot, write_snapshot, load_universe, build_incremental  # noqa: E402
 from equity_advisor.data.factory import make_adapter, SOURCES  # noqa: E402
 
 
@@ -37,6 +38,7 @@ def main():
     b.add_argument("--source", choices=SOURCES, default="hybrid")
     b.add_argument("--symbols", nargs="*")
     b.add_argument("--out", default=os.path.join(HERE, "output"))
+    b.add_argument("--refresh-list", action="store_true", help="download the Nifty 200 list now, not weekly")
     rs = sub.add_parser("rescore")
     rs.add_argument("symbols", nargs="+")
     rs.add_argument("--source", choices=SOURCES, default="hybrid")
@@ -59,9 +61,20 @@ def main():
     if a.cmd == "run":
         return run(a)
     if a.cmd == "build":
-        snap = build_snapshot(make_adapter(a.source), a.symbols)
-        print("written:", write_snapshot(snap, a.out))
-        if not a.symbols:
+        if a.symbols:
+            snap = build_snapshot(make_adapter(a.source), [s.upper() for s in a.symbols])
+            print("written:", write_snapshot(snap, a.out))
+        else:
+            uni = None
+            if a.source == "capture":
+                from equity_advisor.data.screener_capture import ScreenerCaptureAdapter
+                have = set(ScreenerCaptureAdapter(os.path.join(HERE, "raw_capture")).available())
+                uni = load_universe(nifty200=False)
+                uni["stocks"] = [s for s in uni["stocks"] if s["symbol"] in have]
+            else:
+                from equity_advisor.nifty_universe import refresh
+                uni = refresh(load_universe(nifty200=False), force=a.refresh_list)
+            build_incremental(make_adapter(a.source), a.out, universe=uni)
             refresh_crypto(live=a.source != "capture")
     elif a.cmd == "rescore":
         snap = build_snapshot(make_adapter(a.source), [s.upper() for s in a.symbols])
@@ -72,7 +85,7 @@ def main():
     elif a.cmd == "diff":
         from equity_advisor.watch import diff_files
         changes = diff_files(a.old, a.new)
-        print(json.dumps(changes, indent=1, ensure_ascii=False) if changes else "No verdict or signal changes.")
+        print(json.dumps(changes, indent=1, ensure_ascii=False) if changes else "No verdict changes.")
     elif a.cmd == "compare":
         from equity_advisor.watch import compare_sources
         print(compare_sources(a.symbol.upper()))
@@ -129,25 +142,28 @@ def check_symbols():
     print("\nAll symbols found." if not dead else f"\nNot found: {', '.join(dead)}. Update config/universe.json.")
 
 
-def run(a):
-    """Refresh the data (keeping the shipped snapshot if nothing comes back), then serve the app."""
+def background_build(log=print):
+    """Nifty 200 list (weekly), then every stock one by one; the app shows progress meanwhile."""
     out = os.path.join(HERE, "output")
-    if not a.no_build:
-        print("Fetching fresh stock data (a few minutes the first time)...")
-        try:
-            snap = build_snapshot(make_adapter("hybrid"))
-            if snap["companies"]:
-                print("written:", write_snapshot(snap, out))
-            else:
-                print("No usable stocks came back, so the app opens on the data already in output\\snapshot.json")
-        except Exception as e:  # never leave the user with no app
-            print(f"Data refresh failed ({type(e).__name__}: {e}). Opening the app on the existing snapshot.")
-        refresh_crypto(live=True)
+    try:
+        from equity_advisor.nifty_universe import refresh
+        uni = refresh(load_universe(nifty200=False), log=log)
+        build_incremental(make_adapter("hybrid"), out, universe=uni, log=log)
+    except Exception as e:  # never leave the user with no app
+        log(f"Data refresh failed ({type(e).__name__}: {e}). The app keeps the data it already has.")
+    refresh_crypto(live=True)
+
+
+def run(a):
+    """Open the app straight away on the data you have, and refresh the data in the background."""
     import threading
     import webbrowser
     import uvicorn
     from app.server import app
     url = f"http://127.0.0.1:{a.port}"
+    if not a.no_build:
+        print("Refreshing stock data in the background; the app shows progress and adds stocks as they finish.")
+        threading.Thread(target=background_build, daemon=True).start()
     threading.Timer(1.5, lambda: webbrowser.open(url)).start()
     print(f"App running at {url}  (keep this window open; press Ctrl+C to stop)")
     uvicorn.run(app, host="127.0.0.1", port=a.port, log_level="warning")

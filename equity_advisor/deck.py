@@ -130,10 +130,7 @@ def build(b: Dict[str, Any], disclaimer: str = "") -> Presentation:
     _box(s, 0, 0, 0.25, 7.5, fill=NAVY, shape=MSO_SHAPE.RECTANGLE)
     _text(s, 0.8, 0.6, 8, 0.5, f"{b['symbol']} · {b['sector']} · {b.get('tier') or b.get('size_band')}", 16, False, MUTE)
     _text(s, 0.8, 1.05, 8, 1.2, b["name"], 40, True, INK)
-    sig = b.get("signal") or {}
     _pill(s, 0.8, 2.45, sc["verdict"], _verdict_color(sc["total"]), 16)
-    if sig:
-        _pill(s, 0.8 + max(1.2, 0.13 * len(sc["verdict"]) + 0.5) + 0.2, 2.45, sig["action"], ACTION.get(sig["action"], NAVY), 16)
     if b.get("lens"):
         _text(s, 0.8, 3.0, 7.5, 0.4, b["lens"]["badge"], 14, True, NAVY)
     w = (b.get("why_consider") or {}).get("sentences", [])[:2]
@@ -307,8 +304,8 @@ def build(b: Dict[str, Any], disclaimer: str = "") -> Presentation:
         _box(s, 7.7, 1.6, 5.0, 4.9, fill=SOFT)
         lines = [L["badge"]] + [f"{x['name']}: {x['detail']}" for x in L.get("segments", [])]
         _text(s, 7.9, 1.75, 4.6, 4.6, lines, 13, False, NAVY)
-    sig = b.get("signal") or {}
-    _text(s, 0.6, 6.3, 12.1, 0.6, f"Signal: {sig.get('action', '')}. {sig.get('reason', '')}", 13, True, INK)
+    g = sc.get("guardrail") or {}
+    _text(s, 0.6, 6.3, 12.1, 0.6, f"Stance: {sc['verdict']}." + (f" {g['text']}" if g.get("applied") else ""), 13, True, INK)
     _footer(s, b, disclaimer)
     return prs
 

@@ -107,10 +107,13 @@ def test_peg_negative_growth_scores_zero():
     assert s["points"] == 0 and s["value"] <= 0
 
 
-def test_pe_vs_peer_uses_source_median_first():
-    c = make(peer_median_pe=12.5, peers=[Peer(name="A", pe=100)])
+def test_pe_vs_peer_uses_the_peer_table_not_a_source_median():
+    # a source's sector median (12.5) must be ignored: the median comes from the peers shown, self excluded
+    c = make(peer_median_pe=12.5, peers=[Peer(name="SELF", pe=999, is_self=True), Peer(name="A", pe=10),
+                                         Peer(name="B", pe=14), Peer(name="C", pe=30)])
     s = subs(c, "valuation")["pe_rel"]
-    assert s["value"] == pytest.approx(0.8) and s["points"] == 7
+    assert s["inputs"]["peer_median_pe"] == pytest.approx(14)
+    assert s["value"] == pytest.approx(10 / 14, abs=0.001)
 
 
 def test_rsi_and_sma():

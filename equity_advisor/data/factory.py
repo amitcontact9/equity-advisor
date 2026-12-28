@@ -14,7 +14,7 @@ def make_adapter(source: str = "hybrid", force: bool = False):
         return cap
     from .cache import Cache
     from .yahoo_adapter import YahooAdapter
-    ya = YahooAdapter(Cache(os.path.join(ROOT, "cache", "market_cache.sqlite")))
+    ya = YahooAdapter(Cache(os.path.join(ROOT, "cache", "market_cache.sqlite")), pause_s=1.0)  # paced for 200 stocks
     ya.force = force
     if source == "yahoo":
         return ya

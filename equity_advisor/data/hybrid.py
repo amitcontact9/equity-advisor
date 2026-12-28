@@ -62,6 +62,12 @@ class HybridAdapter(DataAdapter):
             if p.is_self:
                 p.pe = q.pe_ttm
                 p.market_cap_cr = q.market_cap_cr
+        if c.is_bfsi and entry.get("peers"):
+            # banks: the capture's peer table has ROCE only; use the configured peers from Yahoo,
+            # which carry ROE and P/B, so the table and its median come from one source
+            ypeers = self.yahoo.peer_rows(entry, c.warnings)
+            if ypeers:
+                c.peers = [p for p in c.peers if p.is_self] + ypeers
         prov = Provenance(provider="yahoo-finance (yfinance, delayed/EOD)",
                           url=f"https://finance.yahoo.com/quote/{sym}.NS", fetched_at=raw.get("fetched_at", ""),
                           note=f"P/E and market cap rescaled from the Screener capture by the price change ({k:.3f}x)")

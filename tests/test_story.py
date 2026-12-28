@@ -10,6 +10,7 @@ from equity_advisor.agents.agents import OrchestratorCIO
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AD = ScreenerCaptureAdapter(os.path.join(ROOT, "raw_capture"))
 UNI = {s["symbol"]: s for s in load_universe()["stocks"]}
+CAPTURED = AD.available()
 
 
 def brief(sym):
@@ -112,10 +113,8 @@ def test_forensic_flags_only_with_data():
     assert brief("HDFCBANK")["forensic"]["checks"][2]["status"] == "skipped"  # no debt-jump test for banks
 
 
-def test_signal_rule():
-    assert brief("ICICIBANK")["signal"]["action"] == "Buy"
-    assert brief("BEL")["signal"]["action"] == "Wait"          # Accumulate, but a red flag fired
-    assert brief("TATACOMM")["signal"]["action"] == "Don't buy"
+def test_no_signal_pill_in_briefs():
+    assert "signal" not in brief("ICICIBANK")
 
 
 def test_watch_diff_reports_only_changes():
@@ -163,3 +162,51 @@ def test_memo_is_one_page(tmp_path):
     from equity_advisor.memo import make_memo
     path = make_memo(brief("RELIANCE"), str(tmp_path), "Not SEBI-registered advice")
     assert len(PdfReader(path).pages) == 1
+
+
+def test_peer_median_matches_the_table_for_every_stock():
+    from statistics import median
+    for sym in CAPTURED:
+        b = brief(sym)
+        pes = [r["pe"] for r in b["peers"]["rows"] if not r["is_self"] and r["pe"] and r["pe"] > 0]
+        assert b["peers"]["peer_median_pe"] == pytest.approx(median(pes)), sym
+
+
+def test_icici_peer_median_is_the_table_median():
+    b = brief("ICICIBANK")
+    assert b["peers"]["peer_median_pe"] == pytest.approx(16.4)   # 11.9 14.5 16.3 | 16.5 24.2 26.2
+
+
+def test_bank_value_uses_pe_and_pb_not_fcf():
+    v = brief("ICICIBANK")["valuation"]
+    assert "P/E" in v["method"] and "P/B" in v["method"]
+    base = v["scenarios"]["base"]
+    assert base["fair_value_per_share"] == pytest.approx((base["value_pe_route"] + base["value_pb_route"]) / 2, abs=0.2)
+    i = v["inputs"]
+    assert base["value_pe_route"] == pytest.approx(i["eps_ttm"] * (1 + base["eps_growth_pct"] / 100) * base["target_pe"], rel=0.01)
+
+
+def test_guardrail_caps_at_hold():
+    from equity_advisor.agents.agents import guardrail
+    sc = {"total": 85.0, "verdict": "Strong Accumulate"}
+    guardrail(sc, {"status": "ok", "scenarios": {"base": {"upside_pct": -20.0}}})
+    assert sc["verdict"] == "Hold" and sc["guardrail"]["applied"] and sc["verdict_from_score"] == "Strong Accumulate"
+    sc = {"total": 85.0, "verdict": "Strong Accumulate"}
+    guardrail(sc, {"status": "ok", "reliability": "low", "scenarios": {"base": {"upside_pct": -60.0}}})
+    assert sc["verdict"] == "Strong Accumulate" and not sc["guardrail"]["applied"]
+    sc = {"total": 70.0, "verdict": "Accumulate"}
+    guardrail(sc, {"status": "ok", "scenarios": {"base": {"upside_pct": -14.0}}})
+    assert sc["verdict"] == "Accumulate"
+
+
+def test_bank_margin_card_matches_peer_table():
+    b = brief("ICICIBANK")
+    card = next(r for r in b["ratio_cards"] if r["key"] == "margin")
+    own = next(r for r in b["peers"]["rows"] if r["is_self"])
+    assert card["value"] == pytest.approx(own["net_margin_qtr_pct"], abs=0.01)
+    assert card["status"] == "good"   # highest margin of the banks in the table
+
+
+def test_bank_peer_table_has_roe_and_pb_for_the_stock():
+    own = next(r for r in brief("ICICIBANK")["peers"]["rows"] if r["is_self"])
+    assert own["roe_pct"] and own["pb"] == pytest.approx(1647 / 540, abs=0.01)
