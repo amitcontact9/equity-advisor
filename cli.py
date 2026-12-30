@@ -49,6 +49,12 @@ def main():
     cp = sub.add_parser("compare")
     cp.add_argument("symbol")
     sub.add_parser("check-symbols")
+    wu = sub.add_parser("watch-urls", help="price files an evening-watch run should save, one per line")
+    wu.add_argument("--symbols", nargs="*")
+    w = sub.add_parser("watch", help="evening watch: rescore with fresh Screener price files, print only changes")
+    w.add_argument("--prices-dir", required=True)
+    w.add_argument("--symbols", nargs="*")
+    w.add_argument("--out-dir", default=os.path.join(HERE, "watch"))
     pp = sub.add_parser("ppt")
     pp.add_argument("symbols", nargs="+")
     pp.add_argument("--snapshot", default=os.path.join(HERE, "output", "snapshot.json"))
@@ -89,6 +95,15 @@ def main():
     elif a.cmd == "compare":
         from equity_advisor.watch import compare_sources
         print(compare_sources(a.symbol.upper()))
+    elif a.cmd == "watch-urls":
+        from equity_advisor.data.screener_capture import ScreenerCaptureAdapter
+        ad = ScreenerCaptureAdapter(os.path.join(HERE, "raw_capture"))
+        for sym in [s.upper() for s in a.symbols] if a.symbols else ad.available():
+            sid = ad.meta(sym).get("screener_id")
+            print(f"{sym} " + (f"https://www.screener.in/api/company/{sid}/chart/?q=Price&days=365" if sid else "NO_CAPTURE"))
+        print("NIFTY https://www.screener.in/api/company/1272594/chart/?q=Price&days=365")
+    elif a.cmd == "watch":
+        evening_watch(a)
     elif a.cmd == "check-symbols":
         check_symbols()
     elif a.cmd == "ppt":
@@ -140,6 +155,44 @@ def check_symbols():
         if not ok:
             dead.append(s)
     print("\nAll symbols found." if not dead else f"\nNot found: {', '.join(dead)}. Update config/universe.json.")
+
+
+def evening_watch(a):
+    """Rescore the captured stocks with fresh price files, save today's result, print only what changed."""
+    import glob
+    from equity_advisor.data.screener_capture import ScreenerCaptureAdapter
+    from equity_advisor.data.price_overlay import PriceOverlayAdapter, read_price_file
+    from equity_advisor.watch import evening_changes, plain_lines
+    cap = ScreenerCaptureAdapter(os.path.join(HERE, "raw_capture"))
+    syms = [s.upper() for s in a.symbols] if a.symbols else cap.available()
+    missing = [s for s in syms if s not in cap.available()]
+    syms = [s for s in syms if s in cap.available()]
+    latest = None
+    for s in syms + ["NIFTY"]:
+        f = os.path.join(a.prices_dir, f"{s}.json")
+        if os.path.exists(f):
+            d = read_price_file(f)[0][-1]
+            latest = max(latest or d, d)
+    uni = load_universe(nifty200=False)
+    uni["stocks"] = [e for e in uni["stocks"] if e["symbol"] in syms]
+    snap = build_snapshot(PriceOverlayAdapter(cap, a.prices_dir), syms, universe=uni, log=lambda *x: None)
+    os.makedirs(a.out_dir, exist_ok=True)
+    day = latest or snap["generated_at"][:10]
+    prev = sorted(p for p in glob.glob(os.path.join(a.out_dir, "20*.json")) if os.path.basename(p)[:10] < day)
+    path = os.path.join(a.out_dir, f"{day}.json")
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(snap, fh, ensure_ascii=False, indent=1)
+    print(f"PRICES_AS_OF {day}  SCORED {len(snap['companies'])}  SAVED {path}")
+    if missing:
+        print("NOT_CAPTURED " + " ".join(missing))
+    if not prev:
+        print("FIRST_RUN no earlier watch file to compare with")
+        return
+    with open(prev[-1], encoding="utf-8") as fh:
+        old = json.load(fh)
+    lines = plain_lines(evening_changes(old, snap))
+    print(f"COMPARED_WITH {os.path.basename(prev[-1])}")
+    print("\n".join(lines) if lines else "NO_CHANGES")
 
 
 def background_build(log=print):

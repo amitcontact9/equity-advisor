@@ -152,6 +152,12 @@ class ScreenerCaptureAdapter(DataAdapter):
     def __init__(self, capture_dir: str):
         self.capture_dir = capture_dir
 
+    def meta(self, symbol: str) -> Dict[str, str]:
+        try:
+            return parse_kv(self._read(symbol).get("meta", []))
+        except DataUnavailable:
+            return {}
+
     def _read(self, symbol: str) -> Dict[str, List[str]]:
         path = os.path.join(self.capture_dir, f"{symbol}.txt")
         if not os.path.exists(path):

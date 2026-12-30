@@ -50,6 +50,14 @@ with the app zip and are rebuilt on your PC; tests that read them are skipped wh
 
 `py cli.py run` uses the **hybrid** source: for stocks with a Screener capture in `raw_capture\` the fundamentals come from that capture and only prices come from Yahoo, so a stock scores the same whichever feed it came from. Other stocks use Yahoo throughout, with operating profit and bank revenue mapped to Screener's definitions. `py cli.py compare HDFCBANK` shows the two sources side by side.
 
+## Evening watch (cloud run or PC)
+
+`py cli.py watch-urls` lists one Screener price address per captured stock (plus the Nifty 50). Save each address's JSON
+text as `<SYMBOL>.json` in a folder (NIFTY.json for the index), then run
+`py cli.py watch --prices-dir <folder>`. It rescores the captured stocks with those closing prices, saves
+`watch/<date>.json`, compares with the previous day and prints only what changed: a verdict change, or a price that
+moved into or below its buying zone. It prints `NO_CHANGES` when nothing did.
+
 ## Other commands
 
 - `py cli.py build --source yahoo` or `--source capture` picks one source for everything.

@@ -255,3 +255,27 @@ def test_news_tags_and_parse():
       <pubDate>Sat, 27 Dec 2026 10:00:00 GMT</pubDate><link>https://news.example/a</link></item></channel></rss>"""
     it = parse_rss(xml)[0]
     assert it["title"] == "BEL wins order" and it["source"] == "ET" and it["tag"] == "positive"
+
+
+def test_evening_watch_reports_verdict_change_and_zone_entry(tmp_path):
+    import json as _j
+    from equity_advisor.data.price_overlay import PriceOverlayAdapter
+    from equity_advisor.data.screener_capture import parse_sections
+    from equity_advisor.snapshot import build_snapshot
+    from equity_advisor.watch import evening_changes, plain_lines
+    for sym, name in (("ICICIBANK", "ICICIBANK"), ("NIFTY50", "NIFTY")):
+        s = parse_sections(open(os.path.join(ROOT, "raw_capture", sym + ".txt"), encoding="utf-8").read())
+        (tmp_path / f"{name}.json").write_text(" ".join(s["prices"]), encoding="utf-8")
+    uni = {"stocks": [UNI["ICICIBANK"]]}
+    day1 = build_snapshot(PriceOverlayAdapter(AD, str(tmp_path)), ["ICICIBANK"], universe=uni, log=lambda *a: None)
+    f = tmp_path / "ICICIBANK.json"
+    j = _j.loads(f.read_text(encoding="utf-8"))
+    v = j["datasets"][0]["values"]
+    v.append(["2026-12-29", f"{float(v[-1][1]) * 0.94:.2f}"])
+    f.write_text(_j.dumps(j), encoding="utf-8")
+    day2 = build_snapshot(PriceOverlayAdapter(AD, str(tmp_path)), ["ICICIBANK"], universe=uni, log=lambda *a: None)
+    ch = evening_changes(day1, day2)
+    assert len(ch) == 1 and ch[0]["entered_zone"]
+    assert day2["companies"][0]["price"]["price"] == pytest.approx(float(v[-1][1]))
+    assert "buying zone" in plain_lines(ch)[0]
+    assert evening_changes(day2, day2) == []
